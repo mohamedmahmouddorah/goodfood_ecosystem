@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_trash_button.dart';
 import 'package:flutter/material.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
@@ -22,11 +23,13 @@ class OrderCard extends StatelessWidget {
         '${localizations.formatMediumDate(date)} - '
         '${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(date))}';
     return Material(
-      color: OrdersPalette.surface,
+      color: OrdersPalette.surface.inTheme(context, LightColors.surface),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: OrdersPalette.border),
+        side: BorderSide(
+          color: OrdersPalette.border.inTheme(context, LightColors.border),
+        ),
       ),
       child: InkWell(
         onTap: onTap,
@@ -46,16 +49,19 @@ class OrderCard extends StatelessWidget {
                         : order.dispId.startsWith('#')
                         ? order.dispId
                         : '#${order.dispId}',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: Colors.white.inTheme(context, LightColors.text),
                       fontSize: 19,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   AppText(
                     'Table ${order.tableNo}',
-                    style: const TextStyle(
-                      color: OrdersPalette.muted,
+                    style: TextStyle(
+                      color: OrdersPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
                       fontSize: 13,
                     ),
                   ),
@@ -82,17 +88,23 @@ class OrderCard extends StatelessWidget {
                     Wrap(
                       spacing: 6,
                       children: [
-                        const AppText(
+                        AppText(
                           'Assigned chef',
                           style: TextStyle(
-                            color: OrdersPalette.gold,
+                            color: OrdersPalette.gold.inTheme(
+                              context,
+                              LightColors.goldText,
+                            ),
                             fontSize: 12,
                           ),
                         ),
                         Text(
                           order.acceptedByChefName!,
-                          style: const TextStyle(
-                            color: OrdersPalette.muted,
+                          style: TextStyle(
+                            color: OrdersPalette.muted.inTheme(
+                              context,
+                              LightColors.secondaryText,
+                            ),
                             fontSize: 12,
                           ),
                         ),
@@ -102,28 +114,34 @@ class OrderCard extends StatelessWidget {
                   ],
                   Text(
                     timestamp,
-                    style: const TextStyle(
-                      color: OrdersPalette.muted,
+                    style: TextStyle(
+                      color: OrdersPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
                       fontSize: 12,
                       height: 1.4,
                     ),
                   ),
                   const SizedBox(height: 20),
                   if (compact && order.meals.isNotEmpty) ...[
-                    _thumbnails(),
+                    _thumbnails(context),
                     const SizedBox(height: 12),
                   ],
                   Row(
                     children: [
                       if (!compact && order.meals.isNotEmpty) ...[
-                        _thumbnails(),
+                        _thumbnails(context),
                         const SizedBox(width: 10),
                       ],
                       Expanded(
                         child: AppText(
                           '$count ${count == 1 ? 'item' : 'items'}',
-                          style: const TextStyle(
-                            color: OrdersPalette.muted,
+                          style: TextStyle(
+                            color: OrdersPalette.muted.inTheme(
+                              context,
+                              LightColors.secondaryText,
+                            ),
                             fontSize: 13,
                           ),
                         ),
@@ -131,8 +149,11 @@ class OrderCard extends StatelessWidget {
                       Flexible(
                         child: Text(
                           '\$${order.total.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: Colors.white.inTheme(
+                              context,
+                              LightColors.text,
+                            ),
                             fontSize: 21,
                             fontWeight: FontWeight.w700,
                           ),
@@ -144,7 +165,10 @@ class OrderCard extends StatelessWidget {
                           Directionality.of(context) == TextDirection.rtl
                               ? Icons.chevron_left_rounded
                               : Icons.chevron_right_rounded,
-                          color: OrdersPalette.muted,
+                          color: OrdersPalette.muted.inTheme(
+                            context,
+                            LightColors.secondaryText,
+                          ),
                           size: 24,
                         ),
                       ],
@@ -165,7 +189,7 @@ class OrderCard extends StatelessWidget {
     );
   }
 
-  Widget _thumbnails() {
+  Widget _thumbnails(BuildContext context) {
     final meals = order.meals.take(3).toList();
     return SizedBox(
       width: 40 + (meals.length - 1) * 32,
@@ -183,7 +207,12 @@ class OrderCard extends StatelessWidget {
                   height: 42,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: OrdersPalette.border),
+                    border: Border.all(
+                      color: OrdersPalette.border.inTheme(
+                        context,
+                        LightColors.border,
+                      ),
+                    ),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: MealImage(

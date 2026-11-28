@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -21,11 +22,13 @@ class MealCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return RepaintBoundary(
       child: Material(
-        color: MenuPalette.surface,
+        color: MenuPalette.surface.inTheme(context, LightColors.surface),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: MenuPalette.border),
+          side: BorderSide(
+            color: MenuPalette.border.inTheme(context, LightColors.border),
+          ),
         ),
         child: InkWell(
           onTap: onTap,
@@ -70,9 +73,9 @@ class MealCard extends StatelessWidget {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: MenuPalette.surface.withValues(
-                                      alpha: .94,
-                                    ),
+                                    color: MenuPalette.surface
+                                        .inTheme(context, LightColors.surface)
+                                        .withValues(alpha: .94),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Row(
@@ -82,16 +85,25 @@ class MealCard extends StatelessWidget {
                                         Icons.circle,
                                         size: 6,
                                         color: meal.isAvailable
-                                            ? MenuPalette.success
-                                            : MenuPalette.muted,
+                                            ? MenuPalette.success.inTheme(
+                                                context,
+                                                LightColors.success,
+                                              )
+                                            : MenuPalette.muted.inTheme(
+                                                context,
+                                                LightColors.secondaryText,
+                                              ),
                                       ),
                                       const SizedBox(width: 4),
                                       AppText(
                                         meal.isAvailable
                                             ? 'Available'
                                             : 'Unavailable',
-                                        style: const TextStyle(
-                                          color: Colors.white,
+                                        style: TextStyle(
+                                          color: Colors.white.inTheme(
+                                            context,
+                                            LightColors.text,
+                                          ),
                                           fontSize: 9,
                                         ),
                                       ),
@@ -108,7 +120,10 @@ class MealCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Colors.white,
+                          color: Colors.white.inTheme(
+                            context,
+                            LightColors.text,
+                          ),
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -120,8 +135,11 @@ class MealCard extends StatelessWidget {
                           meal.description,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: MenuPalette.muted,
+                          style: TextStyle(
+                            color: MenuPalette.muted.inTheme(
+                              context,
+                              LightColors.secondaryText,
+                            ),
                             fontSize: 12,
                             height: 1.35,
                           ),
@@ -136,8 +154,11 @@ class MealCard extends StatelessWidget {
                               fit: BoxFit.scaleDown,
                               child: AppText(
                                 '\$${meal.price.toStringAsFixed(2)}',
-                                style: const TextStyle(
-                                  color: MenuPalette.gold,
+                                style: TextStyle(
+                                  color: MenuPalette.gold.inTheme(
+                                    context,
+                                    LightColors.goldText,
+                                  ),
                                   fontSize: 14,
                                 ),
                               ),
@@ -155,12 +176,21 @@ class MealCard extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: meal.isAvailable
-                                      ? MenuPalette.gold
-                                      : MenuPalette.border,
+                                      ? MenuPalette.gold.inTheme(
+                                          context,
+                                          LightColors.gold,
+                                        )
+                                      : MenuPalette.border.inTheme(
+                                          context,
+                                          LightColors.border,
+                                        ),
                                 ),
                                 child: Icon(
                                   meal.isAvailable ? Icons.add : Icons.remove,
-                                  color: Colors.black,
+                                  color: Colors.black.inTheme(
+                                    context,
+                                    LightColors.onGold,
+                                  ),
                                   size: isLargeCard
                                       ? 28
                                       : constraints.maxWidth >= 300

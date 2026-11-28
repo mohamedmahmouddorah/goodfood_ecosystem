@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -136,7 +137,7 @@ class _AdminAccessScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: adminBackground,
+    backgroundColor: adminBackground.inTheme(context, LightColors.background),
     appBar: AppBar(actions: const [LanguageToggle(), AdminLogoutButton()]),
     body: Center(
       child: Padding(

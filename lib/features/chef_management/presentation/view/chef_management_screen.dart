@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
@@ -33,10 +34,19 @@ class _ChefManagementView extends StatelessWidget {
       builder: (bottomSheetContext) {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          decoration: const BoxDecoration(
-            color: Color(0xFF171922),
+          decoration: BoxDecoration(
+            color: const Color(
+              0xFF171922,
+            ).inTheme(context, LightColors.surface),
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border(top: BorderSide(color: Color(0xFF2B2F3D), width: 1)),
+            border: Border(
+              top: BorderSide(
+                color: const Color(
+                  0xFF2B2F3D,
+                ).inTheme(context, LightColors.border),
+                width: 1,
+              ),
+            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -47,16 +57,16 @@ class _ChefManagementView extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: Colors.white24.inTheme(context, LightColors.border),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              const AppText(
+              AppText(
                 'Filter Chefs By Status',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Colors.white.inTheme(context, LightColors.text),
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
@@ -73,20 +83,37 @@ class _ChefManagementView extends StatelessWidget {
                         ? Icons.cancel_outlined
                         : Icons.people_outline,
                     color: isSelected
-                        ? AppColors.primaryGold
-                        : AppColors.textMuted,
+                        ? AppColors.primaryGold.inTheme(
+                            context,
+                            LightColors.goldText,
+                          )
+                        : AppColors.textMuted.inTheme(
+                            context,
+                            LightColors.secondaryText,
+                          ),
                   ),
                   title: AppText(
                     filter,
                     style: TextStyle(
-                      color: isSelected ? AppColors.primaryGold : Colors.white,
+                      color: isSelected
+                          ? AppColors.primaryGold.inTheme(
+                              context,
+                              LightColors.goldText,
+                            )
+                          : Colors.white.inTheme(context, LightColors.text),
                       fontWeight: isSelected
                           ? FontWeight.bold
                           : FontWeight.w500,
                     ),
                   ),
                   trailing: isSelected
-                      ? const Icon(Icons.check, color: AppColors.primaryGold)
+                      ? Icon(
+                          Icons.check,
+                          color: AppColors.primaryGold.inTheme(
+                            context,
+                            LightColors.goldText,
+                          ),
+                        )
                       : null,
                   onTap: () {
                     cubit.setFilter(filter);
@@ -127,7 +154,10 @@ class _ChefManagementView extends StatelessWidget {
             action: isDelete
                 ? SnackBarAction(
                     label: 'UNDO',
-                    textColor: AppColors.primaryGold,
+                    textColor: AppColors.primaryGold.inTheme(
+                      context,
+                      LightColors.gold,
+                    ),
                     onPressed: () => context.read<ChefCubit>().undoDelete(),
                   )
                 : null,
@@ -140,7 +170,10 @@ class _ChefManagementView extends StatelessWidget {
         final chefsToShow = state.filteredChefs;
 
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: AppColors.background.inTheme(
+            context,
+            LightColors.background,
+          ),
           floatingActionButton: Padding(
             padding: EdgeInsetsDirectional.only(
               end: ((MediaQuery.sizeOf(context).width - 460) / 2).clamp(
@@ -154,8 +187,10 @@ class _ChefManagementView extends StatelessWidget {
                 onTap: () {
                   AddEditChefDialog.show(
                     context,
-                    onSave: (newChef, password) =>
-                        _saveChef(cubit, () => cubit.addChef(newChef, password: password ?? '')) ,
+                    onSave: (newChef, password) => _saveChef(
+                      cubit,
+                      () => cubit.addChef(newChef, password: password ?? ''),
+                    ),
                   );
                 },
                 borderRadius: BorderRadius.circular(28),
@@ -165,11 +200,16 @@ class _ChefManagementView extends StatelessWidget {
                     vertical: 14,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.addChefBtn,
+                    color: AppColors.addChefBtn.inTheme(
+                      context,
+                      LightColors.gold,
+                    ),
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primaryGold.withValues(alpha: 0.35),
+                        color: AppColors.primaryGold
+                            .inTheme(context, LightColors.gold)
+                            .withValues(alpha: 0.35),
                         blurRadius: 18,
                         offset: const Offset(0, 6),
                       ),
@@ -177,17 +217,23 @@ class _ChefManagementView extends StatelessWidget {
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
+                    children: [
                       Icon(
                         Icons.person_add_alt_outlined,
-                        color: AppColors.addChefText,
+                        color: AppColors.addChefText.inTheme(
+                          context,
+                          LightColors.onGold,
+                        ),
                         size: 20,
                       ),
                       SizedBox(width: 8),
                       AppText(
                         'Add Chef',
                         style: TextStyle(
-                          color: AppColors.addChefText,
+                          color: AppColors.addChefText.inTheme(
+                            context,
+                            LightColors.onGold,
+                          ),
                           fontSize: 14.5,
                           fontWeight: FontWeight.bold,
                           letterSpacing: -0.2,
@@ -220,7 +266,10 @@ class _ChefManagementView extends StatelessWidget {
                               context,
                             ).backButtonTooltip,
                             icon: const BackButtonIcon(),
-                            color: AppColors.primaryGold,
+                            color: AppColors.primaryGold.inTheme(
+                              context,
+                              LightColors.gold,
+                            ),
                           ),
                           const SizedBox(width: 8),
 
@@ -241,23 +290,32 @@ class _ChefManagementView extends StatelessWidget {
                                       TextSpan(
                                         text: context.tr('Chef '),
                                         style: TextStyle(
-                                          color: AppColors.textWhite,
+                                          color: AppColors.textWhite.inTheme(
+                                            context,
+                                            LightColors.text,
+                                          ),
                                         ),
                                       ),
                                       TextSpan(
                                         text: context.tr('Management'),
                                         style: TextStyle(
-                                          color: AppColors.primaryGold,
+                                          color: AppColors.primaryGold.inTheme(
+                                            context,
+                                            LightColors.goldText,
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
                                 const SizedBox(height: 3),
-                                const AppText(
+                                AppText(
                                   'Manage your kitchen team',
                                   style: TextStyle(
-                                    color: AppColors.textMuted,
+                                    color: AppColors.textMuted.inTheme(
+                                      context,
+                                      LightColors.secondaryText,
+                                    ),
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w400,
                                   ),
@@ -270,9 +328,12 @@ class _ChefManagementView extends StatelessWidget {
                           // Top Right Chef Hat Icon
                           Container(
                             padding: const EdgeInsets.all(8),
-                            child: const ChefHatIcon(
+                            child: ChefHatIcon(
                               size: 28,
-                              color: AppColors.primaryGold,
+                              color: AppColors.primaryGold.inTheme(
+                                context,
+                                LightColors.gold,
+                              ),
                               strokeWidth: 1.9,
                             ),
                           ),
@@ -293,37 +354,56 @@ class _ChefManagementView extends StatelessWidget {
                             child: Container(
                               height: 48,
                               decoration: BoxDecoration(
-                                color: AppColors.inputBackground,
+                                color: AppColors.inputBackground.inTheme(
+                                  context,
+                                  LightColors.secondarySurface,
+                                ),
                                 borderRadius: BorderRadius.circular(24),
                                 border: Border.all(
-                                  color: AppColors.inputBorder,
+                                  color: AppColors.inputBorder.inTheme(
+                                    context,
+                                    LightColors.border,
+                                  ),
                                   width: 1,
                                 ),
                               ),
                               child: TextField(
                                 controller: cubit.searchController,
-                                style: const TextStyle(
-                                  color: AppColors.textWhite,
+                                style: TextStyle(
+                                  color: AppColors.textWhite.inTheme(
+                                    context,
+                                    LightColors.text,
+                                  ),
                                   fontSize: 14,
                                 ),
                                 decoration: InputDecoration(
                                   hintText: context.tr(
                                     'Search chef by name, email or phone...',
                                   ),
-                                  hintStyle: const TextStyle(
-                                    color: AppColors.textPlaceholder,
+                                  hintStyle: TextStyle(
+                                    color: AppColors.textPlaceholder.inTheme(
+                                      context,
+                                      LightColors.secondaryText,
+                                    ),
                                     fontSize: 13,
                                   ),
-                                  prefixIcon: const Icon(
+                                  prefixIcon: Icon(
                                     Icons.search,
-                                    color: AppColors.textPlaceholder,
+                                    color: AppColors.textPlaceholder.inTheme(
+                                      context,
+                                      LightColors.secondaryText,
+                                    ),
                                     size: 21,
                                   ),
                                   suffixIcon: state.searchQuery.isNotEmpty
                                       ? IconButton(
-                                          icon: const Icon(
+                                          icon: Icon(
                                             Icons.close,
-                                            color: AppColors.textPlaceholder,
+                                            color: AppColors.textPlaceholder
+                                                .inTheme(
+                                                  context,
+                                                  LightColors.secondaryText,
+                                                ),
                                             size: 18,
                                           ),
                                           onPressed: cubit.clearSearch,
@@ -349,10 +429,16 @@ class _ChefManagementView extends StatelessWidget {
                                 horizontal: 14,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.inputBackground,
+                                color: AppColors.inputBackground.inTheme(
+                                  context,
+                                  LightColors.secondarySurface,
+                                ),
                                 borderRadius: BorderRadius.circular(24),
                                 border: Border.all(
-                                  color: AppColors.inputBorder,
+                                  color: AppColors.inputBorder.inTheme(
+                                    context,
+                                    LightColors.border,
+                                  ),
                                   width: 1,
                                 ),
                               ),
@@ -361,16 +447,22 @@ class _ChefManagementView extends StatelessWidget {
                                 children: [
                                   AppText(
                                     state.selectedFilter,
-                                    style: const TextStyle(
-                                      color: AppColors.textWhite,
+                                    style: TextStyle(
+                                      color: AppColors.textWhite.inTheme(
+                                        context,
+                                        LightColors.text,
+                                      ),
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                   const SizedBox(width: 4),
-                                  const Icon(
+                                  Icon(
                                     Icons.keyboard_arrow_down_rounded,
-                                    color: AppColors.textMuted,
+                                    color: AppColors.textMuted.inTheme(
+                                      context,
+                                      LightColors.secondaryText,
+                                    ),
                                     size: 20,
                                   ),
                                 ],
@@ -387,9 +479,12 @@ class _ChefManagementView extends StatelessWidget {
                       child: Stack(
                         children: [
                           state.isLoading && state.allChefs.isEmpty
-                              ? const Center(
+                              ? Center(
                                   child: CircularProgressIndicator(
-                                    color: AppColors.primaryGold,
+                                    color: AppColors.primaryGold.inTheme(
+                                      context,
+                                      LightColors.goldText,
+                                    ),
                                   ),
                                 )
                               : chefsToShow.isEmpty
@@ -400,14 +495,21 @@ class _ChefManagementView extends StatelessWidget {
                                       Icon(
                                         Icons.person_search_outlined,
                                         color: AppColors.textPlaceholder
+                                            .inTheme(
+                                              context,
+                                              LightColors.secondaryText,
+                                            )
                                             .withValues(alpha: 0.5),
                                         size: 64,
                                       ),
                                       const SizedBox(height: 12),
-                                      const AppText(
+                                      AppText(
                                         'No chefs found',
                                         style: TextStyle(
-                                          color: AppColors.textMuted,
+                                          color: AppColors.textMuted.inTheme(
+                                            context,
+                                            LightColors.secondaryText,
+                                          ),
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -417,8 +519,12 @@ class _ChefManagementView extends StatelessWidget {
                                         state.searchQuery.isNotEmpty
                                             ? 'Try adjusting your search criteria'
                                             : 'Tap "Add Chef" to add your first chef',
-                                        style: const TextStyle(
-                                          color: AppColors.textPlaceholder,
+                                        style: TextStyle(
+                                          color: AppColors.textPlaceholder
+                                              .inTheme(
+                                                context,
+                                                LightColors.secondaryText,
+                                              ),
                                           fontSize: 13,
                                         ),
                                       ),

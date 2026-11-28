@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_trash_button.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -19,9 +20,12 @@ class CartItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: AppColors.cardBackground.inTheme(context, LightColors.surface),
         borderRadius: BorderRadius.circular(15),
-        border: BoxBorder.all(color: AppColors.cardBorder, width: 2),
+        border: BoxBorder.all(
+          color: AppColors.cardBorder.inTheme(context, LightColors.border),
+          width: 2,
+        ),
       ),
       width: double.infinity,
       child: Padding(
@@ -42,7 +46,10 @@ class CartItem extends StatelessWidget {
                       return Container(
                         width: 100,
                         height: 100,
-                        color: AppColors.cardBackground,
+                        color: AppColors.cardBackground.inTheme(
+                          context,
+                          LightColors.surface,
+                        ),
                         child: const Center(child: CircularProgressIndicator()),
                       );
                     },
@@ -73,7 +80,10 @@ class CartItem extends StatelessWidget {
                           child: Text(
                             item.mealName,
                             overflow: TextOverflow.ellipsis,
-                            style: AppFonts.boldSubTitleWhite18,
+                            style: AppFonts.boldSubTitleWhite18.inTheme(
+                              context,
+                              LightColors.text,
+                            ),
                           ),
                         ),
                       ),
@@ -93,9 +103,9 @@ class CartItem extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: 8.0),
                             child: AppText(
                               "\$${(item.unitPrice * item.quantity).toStringAsFixed(2)}",
-                              style: AppFonts.reqularSubTitleWhite18.copyWith(
-                                fontSize: 16,
-                              ),
+                              style: AppFonts.reqularSubTitleWhite18
+                                  .inTheme(context, LightColors.text)
+                                  .copyWith(fontSize: 16),
                             ),
                           );
                         },

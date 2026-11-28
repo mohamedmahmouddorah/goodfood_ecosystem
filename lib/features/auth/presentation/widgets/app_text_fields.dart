@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:goodfood_ecosystem/core/constants/app_colors.dart';
@@ -88,7 +89,7 @@ class _AppTextFieldsState extends State<AppTextFields> {
                 return null;
               },
         obscureText: isSecure,
-        style: AppFonts.subTitle,
+        style: AppFonts.subTitle.inTheme(context, LightColors.secondaryText),
         decoration: InputDecoration(
           contentPadding: EdgeInsets.symmetric(vertical: 20),
           isDense: true,
@@ -103,25 +104,40 @@ class _AppTextFieldsState extends State<AppTextFields> {
                 : Icons.assignment_outlined,
             size: 28,
           ),
-          iconColor: Colors.white,
-          fillColor: AppColors.cardBackground,
+          iconColor: Colors.white.inTheme(context, LightColors.text),
+          fillColor: AppColors.cardBackground.inTheme(
+            context,
+            LightColors.surface,
+          ),
           filled: true,
           errorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: AppColors.errorBorder, width: 2),
+            borderSide: BorderSide(
+              color: AppColors.errorBorder.inTheme(context, LightColors.error),
+              width: 2,
+            ),
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: AppColors.cardBorder, width: 2),
+            borderSide: BorderSide(
+              color: AppColors.cardBorder.inTheme(context, LightColors.border),
+              width: 2,
+            ),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: AppColors.cardBorder, width: 2),
+            borderSide: BorderSide(
+              color: AppColors.cardBorder.inTheme(context, LightColors.border),
+              width: 2,
+            ),
           ),
 
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: AppColors.cardBorder, width: 2),
+            borderSide: BorderSide(
+              color: AppColors.cardBorder.inTheme(context, LightColors.border),
+              width: 2,
+            ),
           ),
           // Only password fields get a visibility toggle. Supplying an
           // IconButton with a null icon still reserves suffix space.

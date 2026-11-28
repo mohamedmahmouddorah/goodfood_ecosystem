@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/goodfood_localizations.dart';
@@ -14,16 +15,25 @@ class OrderCancellationReason extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppText(
+        AppText(
           'Cancellation Reason',
-          style: TextStyle(color: OrdersPalette.muted, fontSize: 13),
+          style: TextStyle(
+            color: OrdersPalette.muted.inTheme(
+              context,
+              LightColors.secondaryText,
+            ),
+            fontSize: 13,
+          ),
         ),
         const SizedBox(height: 4),
         Text(
           savedReason != null && savedReason.trim().isNotEmpty
               ? savedReason
               : context.tr('No reason provided'),
-          style: const TextStyle(color: Colors.white, fontSize: 14),
+          style: TextStyle(
+            color: Colors.white.inTheme(context, LightColors.text),
+            fontSize: 14,
+          ),
         ),
       ],
     );

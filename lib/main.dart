@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/firebase/firebase_environment.dart';
+import 'core/theme/app_theme.dart';
+import 'core/theme/theme_cubit.dart';
 import 'core/localization/app_locale_cubit.dart';
 import 'core/localization/goodfood_localizations.dart';
 
@@ -63,7 +65,8 @@ void main() async {
   repository.startSync();
 
   final cartRepositry = CartRepo(cartBox: cartBox);
-  final localeCubit = AppLocaleCubit(await SharedPreferences.getInstance());
+  final preferences = await SharedPreferences.getInstance();
+  final localeCubit = AppLocaleCubit(preferences);
   runApp(
     MultiBlocProvider(
       providers: [
@@ -73,6 +76,7 @@ void main() async {
           ),
         ),
         BlocProvider(create: (_) => localeCubit),
+        BlocProvider(create: (_) => ThemeCubit(preferences)),
       ],
       child: MyApp(repository: repository, cartRepo: cartRepositry),
     ),
@@ -86,10 +90,12 @@ class MyApp extends StatelessWidget {
   final CartRepo cartRepo;
   @override
   Widget build(BuildContext context) {
+    final locale = context.watch<AppLocaleCubit>().state;
+    final fontFamily = locale.languageCode == 'ar' ? 'NotoSansArabic' : 'Arimo';
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Goodfood EcoSystem',
-      locale: context.watch<AppLocaleCubit>().state,
+      locale: locale,
       supportedLocales: GoodFoodLocalizations.supportedLocales,
       localizationsDelegates: const [
         GoodFoodLocalizations.delegate,
@@ -97,17 +103,18 @@ class MyApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: ThemeData(
+      theme: AppTheme.light(fontFamily),
+      darkTheme: ThemeData(
         useMaterial3: true,
-        fontFamily: context.watch<AppLocaleCubit>().state.languageCode == 'ar'
-            ? 'NotoSansArabic'
-            : 'Arimo',
+        fontFamily: fontFamily,
         fontFamilyFallback: const ['NotoSansArabic'],
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFFF5B84A),
           brightness: Brightness.dark,
         ),
       ),
+      themeMode: context.watch<ThemeCubit?>()?.state ?? ThemeMode.dark,
+      themeAnimationDuration: Duration.zero,
       routes: {
         '/orders': (context) {
           final arguments = ModalRoute.of(context)?.settings.arguments;

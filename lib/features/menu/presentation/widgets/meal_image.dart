@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -24,10 +25,14 @@ class MealImage extends StatelessWidget {
   final int cacheWidth;
   final int? cacheHeight;
 
-  static const _placeholder = ColoredBox(color: MenuPalette.surface);
-  static const _error = ColoredBox(
-    color: MenuPalette.surface,
-    child: Center(child: Icon(Icons.restaurant, color: MenuPalette.muted)),
+  Widget _error(BuildContext context) => ColoredBox(
+    color: MenuPalette.surface.inTheme(context, LightColors.surface),
+    child: Center(
+      child: Icon(
+        Icons.restaurant,
+        color: MenuPalette.muted.inTheme(context, LightColors.secondaryText),
+      ),
+    ),
   );
 
   @override
@@ -65,11 +70,11 @@ class MealImage extends StatelessWidget {
           fit: BoxFit.cover,
           cacheWidth: cacheWidth,
           cacheHeight: decodeHeight,
-          errorBuilder: (_, _, _) => _error,
+          errorBuilder: (_, _, _) => _error(context),
         );
       }
 
-      if (url.isEmpty) return _error;
+      if (url.isEmpty) return _error(context);
 
       return CachedNetworkImage(
         imageUrl: url,
@@ -79,8 +84,10 @@ class MealImage extends StatelessWidget {
         memCacheWidth: cacheWidth,
         memCacheHeight: decodeHeight,
         fadeInDuration: const Duration(milliseconds: 100),
-        placeholder: (_, _) => _placeholder,
-        errorWidget: (_, _, _) => _error,
+        placeholder: (_, _) => ColoredBox(
+          color: MenuPalette.surface.inTheme(context, LightColors.surface),
+        ),
+        errorWidget: (_, _, _) => _error(context),
       );
     },
   );

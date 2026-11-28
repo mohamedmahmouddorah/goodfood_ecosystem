@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +23,7 @@ class WelcomeView extends StatelessWidget {
       body: DecoratedBox(
         decoration: BoxDecoration(
           image: DecorationImage(
+            colorFilter: context.lightPhotoTint,
             image: AssetImage('${AppAssets.path}welcome_background.png'),
             fit: BoxFit.cover,
             alignment: Alignment.center,
@@ -42,10 +44,14 @@ class WelcomeView extends StatelessWidget {
                 ),
                 padding: EdgeInsets.all(wide ? 44 : 24),
                 decoration: BoxDecoration(
-                  color: const Color(0xD9001014),
+                  color: const Color(
+                    0xD9001014,
+                  ).inTheme(context, LightColors.background),
                   borderRadius: BorderRadius.circular(wide ? 32 : 24),
                   border: Border.all(
-                    color: AppColors.cardBorder.withOpacity(.7),
+                    color: AppColors.cardBorder
+                        .inTheme(context, LightColors.border)
+                        .withOpacity(.7),
                   ),
                   boxShadow: const [
                     BoxShadow(
@@ -99,21 +105,25 @@ class WelcomeView extends StatelessWidget {
         ),
         AppText(
           'GoodFood',
-          style: AppFonts.mainTitle.copyWith(fontSize: 42 * scale),
+          style: AppFonts.mainTitle
+              .inTheme(context, LightColors.text)
+              .copyWith(fontSize: 42 * scale),
         ),
         AppText(
           'RESTAURANT',
-          style: AppFonts.smallGoldTiltle.copyWith(
-            fontSize: 14 * scale,
-            letterSpacing: 3,
-          ),
+          style: AppFonts.smallGoldTiltle
+              .inTheme(context, LightColors.goldText)
+              .copyWith(fontSize: 14 * scale, letterSpacing: 3),
         ),
         SizedBox(height: 20 * scale),
         Container(
           width: 76 * scale,
           height: 3,
           decoration: BoxDecoration(
-            color: AppColors.goldenYellow,
+            color: AppColors.goldenYellow.inTheme(
+              context,
+              LightColors.goldText,
+            ),
             borderRadius: BorderRadius.circular(8),
           ),
         ),
@@ -121,10 +131,15 @@ class WelcomeView extends StatelessWidget {
         AppText(
           'Fresh ingredients  •  Great taste',
           textAlign: TextAlign.center,
-          style: AppFonts.subTitle.copyWith(
-            fontSize: 17 * scale,
-            color: Colors.white70,
-          ),
+          style: AppFonts.subTitle
+              .inTheme(context, LightColors.secondaryText)
+              .copyWith(
+                fontSize: 17 * scale,
+                color: Colors.white70.inTheme(
+                  context,
+                  LightColors.secondaryText,
+                ),
+              ),
         ),
       ],
     );
@@ -144,13 +159,17 @@ class WelcomeView extends StatelessWidget {
         AppText(
           'Welcome',
           textAlign: centered ? TextAlign.center : TextAlign.start,
-          style: AppFonts.mainTitle.copyWith(fontSize: 42 * scale, height: 1.1),
+          style: AppFonts.mainTitle
+              .inTheme(context, LightColors.text)
+              .copyWith(fontSize: 42 * scale, height: 1.1),
         ),
         SizedBox(height: 12 * scale),
         AppText(
           'Good food, Better moments',
           textAlign: centered ? TextAlign.center : TextAlign.start,
-          style: AppFonts.subTitle.copyWith(fontSize: 20 * scale),
+          style: AppFonts.subTitle
+              .inTheme(context, LightColors.secondaryText)
+              .copyWith(fontSize: 20 * scale),
         ),
         SizedBox(height: 34 * scale),
         SizedBox(
@@ -159,8 +178,14 @@ class WelcomeView extends StatelessWidget {
           child: ElevatedButton(
             onPressed: () => Navigator.pushNamed(context, '/customer_details'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.goldDark,
-              foregroundColor: Colors.black,
+              backgroundColor: AppColors.goldDark.inTheme(
+                context,
+                LightColors.gold,
+              ),
+              foregroundColor: Colors.black.inTheme(
+                context,
+                LightColors.onGold,
+              ),
               elevation: 5,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -173,17 +198,22 @@ class WelcomeView extends StatelessWidget {
                 children: [
                   AppText(
                     'Start Ordering',
-                    style: AppFonts.subTitle.copyWith(
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20 * scale,
-                    ),
+                    style: AppFonts.subTitle
+                        .inTheme(context, LightColors.secondaryText)
+                        .copyWith(
+                          color: Colors.black.inTheme(
+                            context,
+                            LightColors.onGold,
+                          ),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 20 * scale,
+                        ),
                   ),
                   SizedBox(width: 12 * scale),
                   Icon(
                     Icons.arrow_forward_rounded,
                     size: 27 * scale,
-                    color: Colors.black,
+                    color: Colors.black.inTheme(context, LightColors.onGold),
                   ),
                 ],
               ),

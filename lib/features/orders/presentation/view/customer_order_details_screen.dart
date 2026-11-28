@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -29,18 +30,31 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
           ? state.orders.where((order) => order.docId == orderId).firstOrNull
           : null;
       return Scaffold(
-        backgroundColor: OrdersPalette.background,
+        backgroundColor: OrdersPalette.background.inTheme(
+          context,
+          LightColors.background,
+        ),
         appBar: AppBar(
-          backgroundColor: OrdersPalette.background,
-          foregroundColor: AppColors.textWhite,
+          backgroundColor: OrdersPalette.background.inTheme(
+            context,
+            LightColors.background,
+          ),
+          foregroundColor: AppColors.textWhite.inTheme(
+            context,
+            LightColors.text,
+          ),
           title: const AppText('Order Details'),
         ),
-        body: SafeArea(child: _orderBody(state, order)),
+        body: SafeArea(child: _orderBody(context, state, order)),
       );
     },
   );
 
-  Widget _orderBody(OrdersState state, OrderModel? order) {
+  Widget _orderBody(
+    BuildContext context,
+    OrdersState state,
+    OrderModel? order,
+  ) {
     if (state is OrdersErrorState) {
       return Center(child: AppText(state.message));
     }
@@ -56,33 +70,41 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _orderInfo(order),
+            _orderInfo(context, order),
             if (order.status == OrderStatus.canceled) ...[
               const SizedBox(height: 12),
               _card(
+                context,
                 child: OrderCancellationReason(
                   reason: order.cancellationReason,
                 ),
               ),
             ],
             const SizedBox(height: 16),
-            const AppText(
+            AppText(
               'Order Items',
               style: TextStyle(
-                color: AppColors.textWhite,
+                color: AppColors.textWhite.inTheme(context, LightColors.text),
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            ..._mealCards(order),
-            if (order.status == OrderStatus.delivered && onRateMeal != null) ...[
+            ..._mealCards(context, order),
+            if (order.status == OrderStatus.delivered &&
+                onRateMeal != null) ...[
               const SizedBox(height: 18),
               SizedBox(
                 height: 50,
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: OrdersPalette.gold,
-                    foregroundColor: Colors.black,
+                    backgroundColor: OrdersPalette.gold.inTheme(
+                      context,
+                      LightColors.gold,
+                    ),
+                    foregroundColor: Colors.black.inTheme(
+                      context,
+                      LightColors.onGold,
+                    ),
                   ),
                   onPressed: () => onRateMeal!(order.docId, ''),
                   icon: const Icon(Icons.star_rounded),
@@ -102,8 +124,9 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
     return title.startsWith('#') ? title : '#$title';
   }
 
-  Widget _orderInfo(OrderModel order) {
+  Widget _orderInfo(BuildContext context, OrderModel order) {
     return _card(
+      context,
       child: Wrap(
         spacing: 12,
         runSpacing: 8,
@@ -111,15 +134,20 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
         children: [
           AppText(
             _orderTitle(order),
-            style: const TextStyle(
-              color: AppColors.textWhite,
+            style: TextStyle(
+              color: AppColors.textWhite.inTheme(context, LightColors.text),
               fontSize: 19,
               fontWeight: FontWeight.w700,
             ),
           ),
           AppText(
             'Table ${order.tableNo}',
-            style: const TextStyle(color: OrdersPalette.muted),
+            style: TextStyle(
+              color: OrdersPalette.muted.inTheme(
+                context,
+                LightColors.secondaryText,
+              ),
+            ),
           ),
           OrderStatusBadge(status: order.status),
         ],
@@ -127,20 +155,22 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
     );
   }
 
-  List<Widget> _mealCards(OrderModel order) => [
+  List<Widget> _mealCards(BuildContext context, OrderModel order) => [
     for (final meal in order.meals)
       Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: _mealCard(meal, showRate: false, onRate: null),
+        child: _mealCard(context, meal, showRate: false, onRate: null),
       ),
   ];
 
   Widget _mealCard(
+    BuildContext context,
     OrderItemModel meal, {
     required bool showRate,
     required VoidCallback? onRate,
   }) {
     return _card(
+      context,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -158,21 +188,32 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
               children: [
                 Text(
                   meal.mealName,
-                  style: const TextStyle(
-                    color: AppColors.textWhite,
+                  style: TextStyle(
+                    color: AppColors.textWhite.inTheme(
+                      context,
+                      LightColors.text,
+                    ),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
                 AppText(
                   'Qty: ${meal.quantity}',
-                  style: const TextStyle(color: OrdersPalette.muted),
+                  style: TextStyle(
+                    color: OrdersPalette.muted.inTheme(
+                      context,
+                      LightColors.secondaryText,
+                    ),
+                  ),
                 ),
                 if (showRate) ...[
                   const SizedBox(height: 8),
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: OrdersPalette.gold,
+                      foregroundColor: OrdersPalette.gold.inTheme(
+                        context,
+                        LightColors.goldText,
+                      ),
                     ),
                     onPressed: onRate,
                     child: const AppText('Rate Meal'),
@@ -186,12 +227,14 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _card({required Widget child}) => Card(
+  Widget _card(BuildContext context, {required Widget child}) => Card(
     margin: EdgeInsets.zero,
-    color: OrdersPalette.surface,
+    color: OrdersPalette.surface.inTheme(context, LightColors.surface),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
-      side: const BorderSide(color: OrdersPalette.border),
+      side: BorderSide(
+        color: OrdersPalette.border.inTheme(context, LightColors.border),
+      ),
     ),
     child: Padding(padding: const EdgeInsets.all(16), child: child),
   );

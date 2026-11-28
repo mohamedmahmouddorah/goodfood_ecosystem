@@ -1,3 +1,5 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
+import 'package:goodfood_ecosystem/core/widgets/theme_toggle.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -35,15 +37,21 @@ class _DashboardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: OrdersPalette.background,
+    backgroundColor: OrdersPalette.background.inTheme(
+      context,
+      LightColors.background,
+    ),
     appBar: AppBar(
-      backgroundColor: OrdersPalette.background,
-      foregroundColor: Colors.white,
+      backgroundColor: OrdersPalette.background.inTheme(
+        context,
+        LightColors.background,
+      ),
+      foregroundColor: Colors.white.inTheme(context, LightColors.text),
       title: Row(
         children: [
           Icon(
             Icons.restaurant_rounded,
-            color: AppColors.primaryGold,
+            color: AppColors.primaryGold.inTheme(context, LightColors.goldText),
             size: MediaQuery.sizeOf(context).width >= 800 ? 36 : 24,
           ),
           SizedBox(width: 10),
@@ -76,6 +84,7 @@ class _DashboardBody extends StatelessWidget {
             );
           },
         ),
+        const ThemeToggle(),
         const LanguageToggle(),
       ],
     ),
@@ -127,7 +136,10 @@ class _DashboardBody extends StatelessWidget {
                         AppText(
                           'Chef Dashboard',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: Colors.white.inTheme(
+                              context,
+                              LightColors.text,
+                            ),
                             fontSize: MediaQuery.sizeOf(context).width >= 800
                                 ? 34
                                 : 28,
@@ -138,7 +150,10 @@ class _DashboardBody extends StatelessWidget {
                         AppText(
                           'Manage and prepare incoming orders',
                           style: TextStyle(
-                            color: OrdersPalette.muted,
+                            color: OrdersPalette.muted.inTheme(
+                              context,
+                              LightColors.secondaryText,
+                            ),
                             fontSize: MediaQuery.sizeOf(context).width >= 800
                                 ? 16
                                 : 14,
@@ -148,7 +163,12 @@ class _DashboardBody extends StatelessWidget {
                           const SizedBox(height: 8),
                           Text(
                             queues.chef.name,
-                            style: const TextStyle(color: AppColors.goldLight),
+                            style: TextStyle(
+                              color: AppColors.goldLight.inTheme(
+                                context,
+                                LightColors.goldText,
+                              ),
+                            ),
                           ),
                         ],
                         const SizedBox(height: 24),
@@ -158,7 +178,10 @@ class _DashboardBody extends StatelessWidget {
                               if (section > 0) const SizedBox(width: 8),
                               Expanded(
                                 child: Material(
-                                  color: OrdersPalette.surface,
+                                  color: OrdersPalette.surface.inTheme(
+                                    context,
+                                    LightColors.surface,
+                                  ),
                                   borderRadius: BorderRadius.circular(16),
                                   child: InkWell(
                                     borderRadius: BorderRadius.circular(16),
@@ -174,7 +197,12 @@ class _DashboardBody extends StatelessWidget {
                                           Text(
                                             '${counts[section]}',
                                             style: TextStyle(
-                                              color: _colors[section],
+                                              color: _colors[section].inTheme(
+                                                context,
+                                                section == 2
+                                                    ? LightColors.success
+                                                    : LightColors.goldText,
+                                              ),
                                               fontSize: 26,
                                               fontWeight: FontWeight.w700,
                                             ),
@@ -182,8 +210,12 @@ class _DashboardBody extends StatelessWidget {
                                           const SizedBox(height: 6),
                                           AppText(
                                             _labels[section],
-                                            style: const TextStyle(
-                                              color: OrdersPalette.muted,
+                                            style: TextStyle(
+                                              color: OrdersPalette.muted
+                                                  .inTheme(
+                                                    context,
+                                                    LightColors.secondaryText,
+                                                  ),
                                               fontSize: 11,
                                             ),
                                           ),
@@ -208,15 +240,23 @@ class _DashboardBody extends StatelessWidget {
                                   ),
                                   child: ChoiceChip(
                                     selected: state.section.index == section,
-                                    selectedColor: AppColors.primaryGold,
-                                    backgroundColor: OrdersPalette.surface,
+                                    selectedColor: AppColors.primaryGold
+                                        .inTheme(context, LightColors.goldText),
+                                    backgroundColor: OrdersPalette.surface
+                                        .inTheme(context, LightColors.surface),
                                     showCheckmark: false,
                                     label: Text(
                                       '${context.tr(_labels[section])} (${counts[section]})',
                                       style: TextStyle(
                                         color: state.section.index == section
-                                            ? Colors.black
-                                            : OrdersPalette.muted,
+                                            ? Colors.black.inTheme(
+                                                context,
+                                                LightColors.onGold,
+                                              )
+                                            : OrdersPalette.muted.inTheme(
+                                                context,
+                                                LightColors.secondaryText,
+                                              ),
                                       ),
                                     ),
                                     onSelected: (_) => cubit.select(
@@ -232,11 +272,14 @@ class _DashboardBody extends StatelessWidget {
                     );
                   }
                   if (state.status == ChefOrdersStatus.loading) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.all(48),
                       child: Center(
                         child: CircularProgressIndicator(
-                          color: AppColors.primaryGold,
+                          color: AppColors.primaryGold.inTheme(
+                            context,
+                            LightColors.goldText,
+                          ),
                         ),
                       ),
                     );
@@ -252,7 +295,10 @@ class _DashboardBody extends StatelessWidget {
                                 ? Icons.lock_outline
                                 : Icons.cloud_off_outlined,
                             size: 42,
-                            color: AppColors.primaryGold,
+                            color: AppColors.primaryGold.inTheme(
+                              context,
+                              LightColors.goldText,
+                            ),
                           ),
                           const SizedBox(height: 16),
                           AppText(
@@ -260,7 +306,12 @@ class _DashboardBody extends StatelessWidget {
                                 ? 'An active, signed-in chef account is required.'
                                 : 'Could not load kitchen orders. Check your connection and Firestore permissions.',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: OrdersPalette.muted),
+                            style: TextStyle(
+                              color: OrdersPalette.muted.inTheme(
+                                context,
+                                LightColors.secondaryText,
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 16),
                           OutlinedButton(
@@ -272,19 +323,27 @@ class _DashboardBody extends StatelessWidget {
                     );
                   }
                   if (state.visibleOrders.isEmpty) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.symmetric(vertical: 48),
                       child: Column(
                         children: [
                           Icon(
                             Icons.receipt_long_outlined,
                             size: 42,
-                            color: AppColors.primaryGold,
+                            color: AppColors.primaryGold.inTheme(
+                              context,
+                              LightColors.goldText,
+                            ),
                           ),
                           SizedBox(height: 16),
                           AppText(
                             'No orders in this section.',
-                            style: TextStyle(color: OrdersPalette.muted),
+                            style: TextStyle(
+                              color: OrdersPalette.muted.inTheme(
+                                context,
+                                LightColors.secondaryText,
+                              ),
+                            ),
                           ),
                         ],
                       ),

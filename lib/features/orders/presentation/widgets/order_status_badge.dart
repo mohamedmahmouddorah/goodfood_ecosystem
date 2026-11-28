@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -12,25 +13,29 @@ class OrderStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color, icon) = switch (status) {
-      OrderStatus.pending => ('Pending', AppColors.goldLight, Icons.schedule),
+      OrderStatus.pending => (
+        'Pending',
+        AppColors.goldLight.inTheme(context, LightColors.warning),
+        Icons.schedule,
+      ),
       OrderStatus.preparing => (
         'Preparing',
-        AppColors.primaryGold,
+        AppColors.primaryGold.inTheme(context, LightColors.goldText),
         Icons.soup_kitchen_outlined,
       ),
       OrderStatus.ready => (
         'Ready',
-        AppColors.activeGreen,
+        AppColors.activeGreen.inTheme(context, LightColors.success),
         Icons.check_circle_outline,
       ),
       OrderStatus.delivered => (
         'Delivered',
-        AppColors.activeGreen,
+        AppColors.activeGreen.inTheme(context, LightColors.success),
         Icons.done_all,
       ),
       OrderStatus.canceled => (
         'Cancelled',
-        AppColors.inactiveRed,
+        AppColors.inactiveRed.inTheme(context, LightColors.error),
         Icons.cancel_outlined,
       ),
     };

@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -22,11 +23,13 @@ class AdminMealTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: MenuPalette.surface,
+      color: MenuPalette.surface.inTheme(context, LightColors.surface),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: MenuPalette.border),
+        side: BorderSide(
+          color: MenuPalette.border.inTheme(context, LightColors.border),
+        ),
       ),
       child: InkWell(
         onTap: onTap,
@@ -62,15 +65,21 @@ class AdminMealTile extends StatelessWidget {
                                     meal.name,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: Colors.white.inTheme(
+                                        context,
+                                        LightColors.text,
+                                      ),
                                       fontSize: 15,
                                     ),
                                   ),
                                   AppText(
                                     '\$${meal.price.toStringAsFixed(2)}',
-                                    style: const TextStyle(
-                                      color: MenuPalette.muted,
+                                    style: TextStyle(
+                                      color: MenuPalette.muted.inTheme(
+                                        context,
+                                        LightColors.secondaryText,
+                                      ),
                                       fontSize: 14,
                                     ),
                                   ),
@@ -83,7 +92,7 @@ class AdminMealTile extends StatelessWidget {
                                 children: [
                                   Transform.scale(
                                     scale: 0.7,
-                                    child: _availabilitySwitch(),
+                                    child: _availabilitySwitch(context),
                                   ),
                                   SizedBox(
                                     width: 32,
@@ -93,9 +102,12 @@ class AdminMealTile extends StatelessWidget {
                                       tooltip: context.tr('Delete meal'),
                                       padding: EdgeInsets.zero,
                                       visualDensity: VisualDensity.compact,
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.delete_outline,
-                                        color: Colors.redAccent,
+                                        color: Colors.redAccent.inTheme(
+                                          context,
+                                          LightColors.error,
+                                        ),
                                         size: 20,
                                       ),
                                     ),
@@ -103,7 +115,7 @@ class AdminMealTile extends StatelessWidget {
                                 ],
                               )
                             else ...[
-                              _availabilitySwitch(),
+                              _availabilitySwitch(context),
                               _deleteButton(context),
                             ],
                           ],
@@ -116,8 +128,11 @@ class AdminMealTile extends StatelessWidget {
                               meal.isAvailable
                                   ? 'Visible to customers'
                                   : 'Hidden from customers',
-                              style: const TextStyle(
-                                color: MenuPalette.muted,
+                              style: TextStyle(
+                                color: MenuPalette.muted.inTheme(
+                                  context,
+                                  LightColors.secondaryText,
+                                ),
                                 fontSize: 12,
                               ),
                             ),
@@ -147,16 +162,22 @@ class AdminMealTile extends StatelessWidget {
                                 meal.name,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: Colors.white.inTheme(
+                                    context,
+                                    LightColors.text,
+                                  ),
                                   fontSize: 15,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               AppText(
                                 '\$${meal.price.toStringAsFixed(2)}',
-                                style: const TextStyle(
-                                  color: MenuPalette.muted,
+                                style: TextStyle(
+                                  color: MenuPalette.muted.inTheme(
+                                    context,
+                                    LightColors.secondaryText,
+                                  ),
                                   fontSize: 14,
                                 ),
                               ),
@@ -166,11 +187,14 @@ class AdminMealTile extends StatelessWidget {
                         Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            _availabilitySwitch(),
+                            _availabilitySwitch(context),
                             AppText(
                               meal.isAvailable ? 'Visible' : 'Hidden',
-                              style: const TextStyle(
-                                color: MenuPalette.muted,
+                              style: TextStyle(
+                                color: MenuPalette.muted.inTheme(
+                                  context,
+                                  LightColors.secondaryText,
+                                ),
                                 fontSize: 11,
                               ),
                             ),
@@ -186,15 +210,17 @@ class AdminMealTile extends StatelessWidget {
     );
   }
 
-  Widget _availabilitySwitch() => Switch(
+  Widget _availabilitySwitch(BuildContext context) => Switch(
     value: meal.isAvailable,
     onChanged: onToggle,
-    thumbColor: const WidgetStatePropertyAll(Colors.white),
+    thumbColor: WidgetStatePropertyAll(
+      Colors.white.inTheme(context, LightColors.text),
+    ),
     trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     trackColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.selected)
-          ? MenuPalette.success
-          : const Color(0xFF3A4A52),
+          ? MenuPalette.success.inTheme(context, LightColors.success)
+          : const Color(0xFF3A4A52).inTheme(context, LightColors.border),
     ),
   );
 
@@ -202,6 +228,9 @@ class AdminMealTile extends StatelessWidget {
     onPressed: onDelete,
     tooltip: context.tr('Delete meal'),
     visualDensity: VisualDensity.compact,
-    icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+    icon: Icon(
+      Icons.delete_outline,
+      color: Colors.redAccent.inTheme(context, LightColors.error),
+    ),
   );
 }

@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
@@ -6,6 +7,17 @@ import '../localization/goodfood_localizations.dart';
 enum FeedbackKind { success, error, warning, info }
 
 (Color, IconData) _appearance(BuildContext context, FeedbackKind kind) {
+  if (context.usesLightColors) {
+    return switch (kind) {
+      FeedbackKind.success => (LightColors.success, Icons.check_circle_outline),
+      FeedbackKind.error => (LightColors.error, Icons.error_outline),
+      FeedbackKind.warning => (
+        LightColors.warning,
+        Icons.warning_amber_rounded,
+      ),
+      FeedbackKind.info => (LightColors.goldText, Icons.info_outline),
+    };
+  }
   final theme = Theme.of(context);
   final dark = theme.brightness == Brightness.dark;
   return switch (kind) {

@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
@@ -63,10 +64,16 @@ class _MenuManagementView extends StatelessWidget {
             );
           },
           child: Scaffold(
-            backgroundColor: MenuPalette.bg,
+            backgroundColor: MenuPalette.bg.inTheme(
+              context,
+              LightColors.background,
+            ),
             appBar: AppBar(
-              backgroundColor: MenuPalette.bg,
-              foregroundColor: Colors.white,
+              backgroundColor: MenuPalette.bg.inTheme(
+                context,
+                LightColors.background,
+              ),
+              foregroundColor: Colors.white.inTheme(context, LightColors.text),
               title: AppText(
                 veryNarrow ? 'Products' : 'Customer Menu Products',
                 maxLines: 1,
@@ -90,8 +97,13 @@ class _MenuManagementView extends StatelessWidget {
             body: BlocBuilder<MenuManagementCubit, MenuManagementState>(
               builder: (context, state) {
                 if (state.status == ManagementStatus.loading) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: MenuPalette.gold),
+                  return Center(
+                    child: CircularProgressIndicator(
+                      color: MenuPalette.gold.inTheme(
+                        context,
+                        LightColors.goldText,
+                      ),
+                    ),
                   );
                 }
                 if (state.status == ManagementStatus.failure) {
@@ -129,17 +141,28 @@ class _MenuManagementView extends StatelessWidget {
                         child: TextField(
                           key: const ValueKey('admin-product-search'),
                           onChanged: context.read<MenuManagementCubit>().search,
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(
+                            color: Colors.white.inTheme(
+                              context,
+                              LightColors.text,
+                            ),
+                          ),
                           decoration: InputDecoration(
                             hintText: context.tr(
                               veryNarrow ? 'Search...' : 'Search products...',
                             ),
-                            hintStyle: const TextStyle(
-                              color: MenuPalette.muted,
+                            hintStyle: TextStyle(
+                              color: MenuPalette.muted.inTheme(
+                                context,
+                                LightColors.secondaryText,
+                              ),
                             ),
-                            prefixIcon: const Icon(
+                            prefixIcon: Icon(
                               Icons.search,
-                              color: MenuPalette.muted,
+                              color: MenuPalette.muted.inTheme(
+                                context,
+                                LightColors.secondaryText,
+                              ),
                             ),
                             prefixIconConstraints: veryNarrow
                                 ? const BoxConstraints(
@@ -148,20 +171,29 @@ class _MenuManagementView extends StatelessWidget {
                                   )
                                 : null,
                             filled: true,
-                            fillColor: MenuPalette.surface,
+                            fillColor: MenuPalette.surface.inTheme(
+                              context,
+                              LightColors.surface,
+                            ),
                             contentPadding: const EdgeInsets.symmetric(
                               vertical: 12,
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(
-                                color: MenuPalette.border,
+                              borderSide: BorderSide(
+                                color: MenuPalette.border.inTheme(
+                                  context,
+                                  LightColors.border,
+                                ),
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(
-                                color: MenuPalette.border,
+                              borderSide: BorderSide(
+                                color: MenuPalette.border.inTheme(
+                                  context,
+                                  LightColors.border,
+                                ),
                               ),
                             ),
                           ),
@@ -245,8 +277,8 @@ class _MenuManagementView extends StatelessWidget {
   Widget _addProductButton(BuildContext context) => AppButton(
     onPressed: () => _openEditor(context),
     icon: Icons.add,
-    foregroundColor: Colors.black,
-    backgroundColor: MenuPalette.gold,
+    foregroundColor: Colors.black.inTheme(context, LightColors.onGold),
+    backgroundColor: MenuPalette.gold.inTheme(context, LightColors.gold),
     minimumHeight: 44,
     child: const AppText(
       'Add product',
@@ -281,14 +313,24 @@ class _MenuManagementView extends StatelessWidget {
       useRootNavigator: false,
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: MenuPalette.surface,
-        title: const AppText(
+        backgroundColor: MenuPalette.surface.inTheme(
+          context,
+          LightColors.surface,
+        ),
+        title: AppText(
           'Delete meal?',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(
+            color: Colors.white.inTheme(context, LightColors.text),
+          ),
         ),
         content: AppText(
           'This will permanently remove ${meal.name}.',
-          style: const TextStyle(color: MenuPalette.muted),
+          style: TextStyle(
+            color: MenuPalette.muted.inTheme(
+              context,
+              LightColors.secondaryText,
+            ),
+          ),
         ),
         actions: [
           TextButton(
@@ -297,9 +339,11 @@ class _MenuManagementView extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const AppText(
+            child: AppText(
               'Delete',
-              style: TextStyle(color: Colors.redAccent),
+              style: TextStyle(
+                color: Colors.redAccent.inTheme(context, LightColors.error),
+              ),
             ),
           ),
         ],
@@ -340,12 +384,22 @@ class _VisibilityFilters extends StatelessWidget {
           onSelected: (_) => onSelected(filter),
           showCheckmark: false,
           labelStyle: TextStyle(
-            color: selected == filter ? Colors.black : MenuPalette.muted,
+            color: selected == filter
+                ? Colors.black.inTheme(context, LightColors.onGold)
+                : MenuPalette.muted.inTheme(context, LightColors.secondaryText),
           ),
-          selectedColor: MenuPalette.gold,
-          backgroundColor: MenuPalette.surface,
+          selectedColor: MenuPalette.gold.inTheme(
+            context,
+            LightColors.goldText,
+          ),
+          backgroundColor: MenuPalette.surface.inTheme(
+            context,
+            LightColors.surface,
+          ),
           side: BorderSide(
-            color: selected == filter ? MenuPalette.gold : MenuPalette.border,
+            color: selected == filter
+                ? MenuPalette.gold.inTheme(context, LightColors.goldText)
+                : MenuPalette.border.inTheme(context, LightColors.border),
           ),
         ),
     ];

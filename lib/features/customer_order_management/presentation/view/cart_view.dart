@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
@@ -82,27 +83,35 @@ class _CartViewState extends State<CartView> {
               final isPlacingOrder = orderState is PlaceOrderLoadingState;
 
               return Scaffold(
-                backgroundColor: AppColors.background,
+                backgroundColor: AppColors.background.inTheme(
+                  context,
+                  LightColors.background,
+                ),
                 appBar: AppBar(
-                  backgroundColor: AppColors.background,
+                  backgroundColor: AppColors.background.inTheme(
+                    context,
+                    LightColors.background,
+                  ),
                   elevation: 0,
                   leading: IconButton(
                     onPressed: () {
                       Navigator.pop(context);
                     },
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.arrow_back,
-                      color: Colors.white,
+                      color: Colors.white.inTheme(context, LightColors.text),
                       size: 28,
                     ),
                   ),
                   title: AppText(
                     "Your Order",
-                    style: AppFonts.mainTitle.copyWith(
-                      fontSize: MediaQuery.sizeOf(context).width >= 800
-                          ? 32
-                          : 22,
-                    ),
+                    style: AppFonts.mainTitle
+                        .inTheme(context, LightColors.text)
+                        .copyWith(
+                          fontSize: MediaQuery.sizeOf(context).width >= 800
+                              ? 32
+                              : 22,
+                        ),
                   ),
                   actions: [
                     const LanguageToggle(),
@@ -113,11 +122,15 @@ class _CartViewState extends State<CartView> {
                           child: Container(
                             decoration: BoxDecoration(
                               border: Border.all(
-                                color: const Color(0xff79747E),
+                                color: const Color(
+                                  0xff79747E,
+                                ).inTheme(context, LightColors.border),
                                 width: 1.5,
                               ),
                               borderRadius: BorderRadius.circular(15),
-                              color: const Color(0xff122332),
+                              color: const Color(
+                                0xff122332,
+                              ).inTheme(context, LightColors.secondarySurface),
                             ),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12.0,
@@ -125,10 +138,15 @@ class _CartViewState extends State<CartView> {
                             ),
                             child: AppText(
                               "${cartState.cartItems.length} items",
-                              style: AppFonts.reqularSubTitleWhite18.copyWith(
-                                color: const Color(0xff94A3B8),
-                                fontSize: 13,
-                              ),
+                              style: AppFonts.reqularSubTitleWhite18
+                                  .inTheme(context, LightColors.text)
+                                  .copyWith(
+                                    color: const Color(0xff94A3B8).inTheme(
+                                      context,
+                                      LightColors.secondaryText,
+                                    ),
+                                    fontSize: 13,
+                                  ),
                             ),
                           ),
                         ),
@@ -152,19 +170,23 @@ class _CartViewState extends State<CartView> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Divider(
-                                    color: Color(0xff142331),
+                                  Divider(
+                                    color: const Color(
+                                      0xff142331,
+                                    ).inTheme(context, LightColors.border),
                                     thickness: 1.5,
                                   ),
                                   _summaryRow('Subtotal', cartCubit.subTotal),
                                   const SizedBox(height: 6),
                                   _summaryRow('Tax', cartCubit.tax),
-                                  const Padding(
+                                  Padding(
                                     padding: EdgeInsets.symmetric(
                                       horizontal: 24,
                                     ),
                                     child: Divider(
-                                      color: Color(0xff142331),
+                                      color: const Color(
+                                        0xff142331,
+                                      ).inTheme(context, LightColors.border),
                                       thickness: 1.5,
                                     ),
                                   ),
@@ -203,11 +225,14 @@ class _CartViewState extends State<CartView> {
                                             15,
                                           ),
                                         ),
-                                        backgroundColor: AppColors.goldDark,
+                                        backgroundColor: AppColors.goldDark
+                                            .inTheme(context, LightColors.gold),
                                         disabledBackgroundColor: AppColors
                                             .goldDark
+                                            .inTheme(context, LightColors.gold)
                                             .withValues(alpha: 0.6),
                                         shadowColor: AppColors.goldDark
+                                            .inTheme(context, LightColors.gold)
                                             .withValues(alpha: 0.5),
                                         elevation: 10,
                                         minimumSize: const Size(
@@ -216,12 +241,15 @@ class _CartViewState extends State<CartView> {
                                         ),
                                       ),
                                       child: isPlacingOrder
-                                          ? const SizedBox(
+                                          ? SizedBox(
                                               width: 24,
                                               height: 24,
                                               child: CircularProgressIndicator(
                                                 strokeWidth: 2.5,
-                                                color: Colors.black,
+                                                color: Colors.black.inTheme(
+                                                  context,
+                                                  LightColors.onGold,
+                                                ),
                                               ),
                                             )
                                           : Row(
@@ -231,16 +259,29 @@ class _CartViewState extends State<CartView> {
                                                 AppText(
                                                   "Place Order",
                                                   style: AppFonts.subTitle
+                                                      .inTheme(
+                                                        context,
+                                                        LightColors
+                                                            .secondaryText,
+                                                      )
                                                       .copyWith(
-                                                        color: Colors.black,
+                                                        color: Colors.black
+                                                            .inTheme(
+                                                              context,
+                                                              LightColors
+                                                                  .onGold,
+                                                            ),
                                                         fontWeight:
                                                             FontWeight.bold,
                                                       ),
                                                 ),
                                                 const SizedBox(width: 8),
-                                                const Icon(
+                                                Icon(
                                                   Icons.arrow_forward,
-                                                  color: Colors.black,
+                                                  color: Colors.black.inTheme(
+                                                    context,
+                                                    LightColors.onGold,
+                                                  ),
                                                   size: 24,
                                                 ),
                                               ],
@@ -300,18 +341,20 @@ class _CartViewState extends State<CartView> {
                               vertical: 24,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF141C28),
+                              color: const Color(
+                                0xFF141C28,
+                              ).inTheme(context, LightColors.surface),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: AppColors.goldLight.withValues(
-                                  alpha: 0.35,
-                                ),
+                                color: AppColors.goldLight
+                                    .inTheme(context, LightColors.gold)
+                                    .withValues(alpha: 0.35),
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.goldLight.withValues(
-                                    alpha: 0.15,
-                                  ),
+                                  color: AppColors.goldLight
+                                      .inTheme(context, LightColors.gold)
+                                      .withValues(alpha: 0.15),
                                   blurRadius: 28,
                                   spreadRadius: 4,
                                 ),
@@ -320,28 +363,39 @@ class _CartViewState extends State<CartView> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const SizedBox(
+                                SizedBox(
                                   width: 48,
                                   height: 48,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 3.5,
-                                    color: AppColors.goldLight,
+                                    color: AppColors.goldLight.inTheme(
+                                      context,
+                                      LightColors.goldText,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 18),
                                 AppText(
                                   "Placing your order...",
-                                  style: AppFonts.boldSubTitleWhite18.copyWith(
-                                    fontSize: 16,
-                                    color: Colors.white,
-                                  ),
+                                  style: AppFonts.boldSubTitleWhite18
+                                      .inTheme(context, LightColors.text)
+                                      .copyWith(
+                                        fontSize: 16,
+                                        color: Colors.white.inTheme(
+                                          context,
+                                          LightColors.text,
+                                        ),
+                                      ),
                                 ),
                                 const SizedBox(height: 6),
-                                const AppText(
+                                AppText(
                                   "Please wait a moment",
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Color(0xFF94A3B8),
+                                    color: const Color(0xFF94A3B8).inTheme(
+                                      context,
+                                      LightColors.secondaryText,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -360,10 +414,14 @@ class _CartViewState extends State<CartView> {
   }
 
   Widget _summaryRow(String label, double amount, {bool isTotal = false}) {
-    final caption = AppFonts.reqularSubTitleWhite18.copyWith(
-      color: const Color(0xff94A3B8),
-      fontSize: isTotal ? 18 : 15,
-    );
+    final caption = AppFonts.reqularSubTitleWhite18
+        .inTheme(context, LightColors.text)
+        .copyWith(
+          color: const Color(
+            0xff94A3B8,
+          ).inTheme(context, LightColors.secondaryText),
+          fontSize: isTotal ? 18 : 15,
+        );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
@@ -380,13 +438,12 @@ class _CartViewState extends State<CartView> {
                     '\$${amount.toStringAsFixed(2)}',
                     textDirection: TextDirection.ltr,
                     style: isTotal
-                        ? AppFonts.boldSubTitleWhite18.copyWith(
-                            fontSize: 24,
-                            height: 1,
-                          )
-                        : AppFonts.reqularSubTitleWhite18.copyWith(
-                            fontSize: 15,
-                          ),
+                        ? AppFonts.boldSubTitleWhite18
+                              .inTheme(context, LightColors.text)
+                              .copyWith(fontSize: 24, height: 1)
+                        : AppFonts.reqularSubTitleWhite18
+                              .inTheme(context, LightColors.text)
+                              .copyWith(fontSize: 15),
                   ),
                 ),
                 if (isTotal)
@@ -416,44 +473,56 @@ class _CartViewState extends State<CartView> {
               height: 120,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF131B26),
+                color: const Color(
+                  0xFF131B26,
+                ).inTheme(context, LightColors.secondarySurface),
                 border: Border.all(
-                  color: AppColors.goldLight.withValues(alpha: 0.35),
+                  color: AppColors.goldLight
+                      .inTheme(context, LightColors.gold)
+                      .withValues(alpha: 0.35),
                   width: 2,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.goldLight.withValues(alpha: 0.15),
+                    color: AppColors.goldLight
+                        .inTheme(context, LightColors.gold)
+                        .withValues(alpha: 0.15),
                     blurRadius: 36,
                     spreadRadius: 6,
                   ),
                 ],
               ),
-              child: const Center(
+              child: Center(
                 child: Icon(
                   Icons.shopping_bag_outlined,
                   size: 54,
-                  color: AppColors.goldLight,
+                  color: AppColors.goldLight.inTheme(
+                    context,
+                    LightColors.goldText,
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 28),
             AppText(
               "Your Cart is Empty",
-              style: AppFonts.mainTitle.copyWith(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              style: AppFonts.mainTitle
+                  .inTheme(context, LightColors.text)
+                  .copyWith(fontSize: 24, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
             AppText(
               "Looks like you haven't added anything to your cart yet.\nExplore our delicious menu and find your favorite meal!",
-              style: AppFonts.reqularSubTitleWhite18.copyWith(
-                fontSize: 14,
-                color: const Color(0xFF94A3B8),
-                height: 1.5,
-              ),
+              style: AppFonts.reqularSubTitleWhite18
+                  .inTheme(context, LightColors.text)
+                  .copyWith(
+                    fontSize: 14,
+                    color: const Color(
+                      0xFF94A3B8,
+                    ).inTheme(context, LightColors.secondaryText),
+                    height: 1.5,
+                  ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 36),
@@ -466,30 +535,40 @@ class _CartViewState extends State<CartView> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.goldDark,
+                backgroundColor: AppColors.goldDark.inTheme(
+                  context,
+                  LightColors.gold,
+                ),
                 minimumSize: const Size(220, 52),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
                 elevation: 8,
-                shadowColor: AppColors.goldDark.withValues(alpha: 0.4),
+                shadowColor: AppColors.goldDark
+                    .inTheme(context, LightColors.gold)
+                    .withValues(alpha: 0.4),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.restaurant_menu,
-                    color: Colors.black,
+                    color: Colors.black.inTheme(context, LightColors.onGold),
                     size: 22,
                   ),
                   const SizedBox(width: 10),
                   AppText(
                     "Start Shopping",
-                    style: AppFonts.subTitle.copyWith(
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
+                    style: AppFonts.subTitle
+                        .inTheme(context, LightColors.secondaryText)
+                        .copyWith(
+                          color: Colors.black.inTheme(
+                            context,
+                            LightColors.onGold,
+                          ),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                   ),
                 ],
               ),

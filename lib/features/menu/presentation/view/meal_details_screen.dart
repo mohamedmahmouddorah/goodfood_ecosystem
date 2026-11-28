@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
@@ -15,11 +16,14 @@ class MealDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MenuPalette.bg,
+      backgroundColor: MenuPalette.bg.inTheme(context, LightColors.background),
       appBar: AppBar(
         actions: const [LanguageToggle()],
-        backgroundColor: MenuPalette.bg,
-        foregroundColor: Colors.white,
+        backgroundColor: MenuPalette.bg.inTheme(
+          context,
+          LightColors.background,
+        ),
+        foregroundColor: Colors.white.inTheme(context, LightColors.text),
         title: const AppText(
           'Meal Details',
           maxLines: 1,
@@ -67,26 +71,44 @@ class MealDetailsScreen extends StatelessWidget {
                           height: 52,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              gradient: MenuPalette.goldGradient,
+                              gradient: context.usesLightColors
+                                  ? const LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        LightColors.gold,
+                                        LightColors.gold,
+                                      ],
+                                    )
+                                  : MenuPalette.goldGradient,
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: FilledButton.icon(
                               onPressed: onAdd,
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.add_shopping_cart,
-                                color: Colors.black,
+                                color: Colors.black.inTheme(
+                                  context,
+                                  LightColors.onGold,
+                                ),
                               ),
-                              label: const AppText(
+                              label: AppText(
                                 'Add to Cart',
                                 style: TextStyle(
-                                  color: Colors.black,
+                                  color: Colors.black.inTheme(
+                                    context,
+                                    LightColors.onGold,
+                                  ),
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                               style: FilledButton.styleFrom(
                                 backgroundColor: Colors.transparent,
-                                foregroundColor: Colors.black,
+                                foregroundColor: Colors.black.inTheme(
+                                  context,
+                                  LightColors.onGold,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                 ),
@@ -111,8 +133,8 @@ class MealDetailsScreen extends StatelessWidget {
     children: [
       Text(
         meal.name,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: Colors.white.inTheme(context, LightColors.text),
           fontSize: 24,
           fontWeight: FontWeight.w600,
         ),
@@ -120,8 +142,8 @@ class MealDetailsScreen extends StatelessWidget {
       const SizedBox(height: 12),
       AppText(
         '\$${meal.price.toStringAsFixed(2)}',
-        style: const TextStyle(
-          color: MenuPalette.gold,
+        style: TextStyle(
+          color: MenuPalette.gold.inTheme(context, LightColors.goldText),
           fontSize: 20,
           fontWeight: FontWeight.w600,
         ),
@@ -130,20 +152,27 @@ class MealDetailsScreen extends StatelessWidget {
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: MenuPalette.surface,
+          color: MenuPalette.surface.inTheme(context, LightColors.surface),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: MenuPalette.border),
+          border: Border.all(
+            color: MenuPalette.border.inTheme(context, LightColors.border),
+          ),
         ),
         child: AppText(
           meal.category.label,
-          style: const TextStyle(color: MenuPalette.muted),
+          style: TextStyle(
+            color: MenuPalette.muted.inTheme(
+              context,
+              LightColors.secondaryText,
+            ),
+          ),
         ),
       ),
       const SizedBox(height: 22),
-      const AppText(
+      AppText(
         'Description',
         style: TextStyle(
-          color: Colors.white,
+          color: Colors.white.inTheme(context, LightColors.text),
           fontSize: 17,
           fontWeight: FontWeight.w500,
         ),
@@ -153,8 +182,8 @@ class MealDetailsScreen extends StatelessWidget {
         meal.description.isEmpty
             ? context.tr('No description available.')
             : meal.description,
-        style: const TextStyle(
-          color: MenuPalette.muted,
+        style: TextStyle(
+          color: MenuPalette.muted.inTheme(context, LightColors.secondaryText),
           fontSize: 15,
           height: 1.55,
         ),

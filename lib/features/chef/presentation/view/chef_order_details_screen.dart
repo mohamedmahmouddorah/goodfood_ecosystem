@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -38,10 +39,16 @@ class ChefOrderDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: OrdersPalette.background,
+    backgroundColor: OrdersPalette.background.inTheme(
+      context,
+      LightColors.background,
+    ),
     appBar: AppBar(
-      backgroundColor: OrdersPalette.background,
-      foregroundColor: Colors.white,
+      backgroundColor: OrdersPalette.background.inTheme(
+        context,
+        LightColors.background,
+      ),
+      foregroundColor: Colors.white.inTheme(context, LightColors.text),
       title: const AppText('Order Details'),
     ),
     body: SafeArea(
@@ -62,18 +69,28 @@ class ChefOrderDetailsScreen extends StatelessWidget {
         },
         builder: (context, state) {
           if (state.status == ChefOrdersStatus.loading) {
-            return const Center(
-              child: CircularProgressIndicator(color: OrdersPalette.gold),
+            return Center(
+              child: CircularProgressIndicator(
+                color: OrdersPalette.gold.inTheme(
+                  context,
+                  LightColors.goldText,
+                ),
+              ),
             );
           }
           if (state.status == ChefOrdersStatus.error) {
-            return const Center(
+            return Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: AppText(
                   'Could not load kitchen orders. Check your connection and Firestore permissions.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: OrdersPalette.muted),
+                  style: TextStyle(
+                    color: OrdersPalette.muted.inTheme(
+                      context,
+                      LightColors.secondaryText,
+                    ),
+                  ),
                 ),
               ),
             );
@@ -81,10 +98,15 @@ class ChefOrderDetailsScreen extends StatelessWidget {
           final order = _findOrder(state);
           if (order == null ||
               (!historyOnly && order.status == OrderStatus.canceled)) {
-            return const Center(
+            return Center(
               child: AppText(
                 'This order is no longer available.',
-                style: TextStyle(color: OrdersPalette.muted),
+                style: TextStyle(
+                  color: OrdersPalette.muted.inTheme(
+                    context,
+                    LightColors.secondaryText,
+                  ),
+                ),
               ),
             );
           }
@@ -104,13 +126,19 @@ class ChefOrderDetailsScreen extends StatelessWidget {
                 children: [
                   _summary(context, order, cubit.source.assignmentName(order)),
                   const SizedBox(height: 12),
-                  _meals(order),
+                  _meals(context, order),
                   if (!historyOnly && (canAccept || canMarkReady)) ...[
                     const SizedBox(height: 20),
                     FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: OrdersPalette.gold,
-                        foregroundColor: Colors.black,
+                        backgroundColor: OrdersPalette.gold.inTheme(
+                          context,
+                          LightColors.gold,
+                        ),
+                        foregroundColor: Colors.black.inTheme(
+                          context,
+                          LightColors.onGold,
+                        ),
                         minimumSize: const Size.fromHeight(48),
                       ),
                       onPressed: busy
@@ -148,7 +176,7 @@ class ChefOrderDetailsScreen extends StatelessWidget {
     final customerName = order.clientName?.trim();
 
     return Card(
-      color: OrdersPalette.surface,
+      color: OrdersPalette.surface.inTheme(context, LightColors.surface),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -161,8 +189,8 @@ class ChefOrderDetailsScreen extends StatelessWidget {
               children: [
                 Text(
                   displayId.startsWith('#') ? displayId : '#$displayId',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: Colors.white.inTheme(context, LightColors.text),
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                   ),
@@ -177,42 +205,61 @@ class ChefOrderDetailsScreen extends StatelessWidget {
               children: [
                 AppText(
                   'Table ${order.tableNo}',
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(
+                    color: Colors.white.inTheme(context, LightColors.text),
+                  ),
                 ),
                 Text(
                   '${context.tr('Guests')} ${order.noOfGuests}',
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(
+                    color: Colors.white.inTheme(context, LightColors.text),
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
               '$date · $time',
-              style: const TextStyle(color: OrdersPalette.muted),
+              style: TextStyle(
+                color: OrdersPalette.muted.inTheme(
+                  context,
+                  LightColors.secondaryText,
+                ),
+              ),
             ),
             if (customerName != null && customerName.isNotEmpty)
-              _person('Customer', customerName),
+              _person(context, 'Customer', customerName),
             if (chefName != null && chefName.trim().isNotEmpty)
-              _person('Assigned chef', chefName),
+              _person(context, 'Assigned chef', chefName),
           ],
         ),
       ),
     );
   }
 
-  Widget _person(String label, String name) => Padding(
+  Widget _person(BuildContext context, String label, String name) => Padding(
     padding: const EdgeInsets.only(top: 8),
     child: Wrap(
       spacing: 8,
       children: [
-        AppText(label, style: const TextStyle(color: OrdersPalette.gold)),
-        Text(name, style: const TextStyle(color: Colors.white)),
+        AppText(
+          label,
+          style: TextStyle(
+            color: OrdersPalette.gold.inTheme(context, LightColors.goldText),
+          ),
+        ),
+        Text(
+          name,
+          style: TextStyle(
+            color: Colors.white.inTheme(context, LightColors.text),
+          ),
+        ),
       ],
     ),
   );
 
-  Widget _meals(OrderModel order) => Card(
-    color: OrdersPalette.surface,
+  Widget _meals(BuildContext context, OrderModel order) => Card(
+    color: OrdersPalette.surface.inTheme(context, LightColors.surface),
     child: Column(
       children: [
         for (final meal in order.meals)
@@ -229,11 +276,18 @@ class ChefOrderDetailsScreen extends StatelessWidget {
                   ),
             title: Text(
               meal.mealName,
-              style: const TextStyle(color: Colors.white),
+              style: TextStyle(
+                color: Colors.white.inTheme(context, LightColors.text),
+              ),
             ),
             trailing: Text(
               '×${meal.quantity}',
-              style: const TextStyle(color: OrdersPalette.gold),
+              style: TextStyle(
+                color: OrdersPalette.gold.inTheme(
+                  context,
+                  LightColors.goldText,
+                ),
+              ),
             ),
           ),
       ],

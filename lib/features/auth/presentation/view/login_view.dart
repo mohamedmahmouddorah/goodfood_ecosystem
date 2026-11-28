@@ -1,3 +1,5 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
+import 'package:goodfood_ecosystem/core/widgets/theme_toggle.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
@@ -48,7 +50,7 @@ class LoginView extends StatelessWidget {
           backgroundColor: Colors.transparent,
           elevation: 0,
           automaticallyImplyLeading: false,
-          actions: const [LanguageToggle()],
+          actions: const [ThemeToggle(), LanguageToggle()],
         ),
 
         body: Container(
@@ -56,6 +58,7 @@ class LoginView extends StatelessWidget {
           height: double.infinity,
           decoration: BoxDecoration(
             image: DecorationImage(
+              colorFilter: context.lightPhotoTint,
               image: AssetImage("${AppAssets.path}login_background.png"),
               fit: BoxFit.cover,
             ),
@@ -79,22 +82,38 @@ class LoginView extends StatelessWidget {
                           width: 130,
                           height: 90,
                         ),
-                        AppText("GoodFood", style: AppFonts.mainTitle),
-                        AppText("RESTAURANT", style: AppFonts.smallGoldTiltle),
+                        AppText(
+                          "GoodFood",
+                          style: AppFonts.mainTitle.inTheme(
+                            context,
+                            LightColors.text,
+                          ),
+                        ),
+                        AppText(
+                          "RESTAURANT",
+                          style: AppFonts.smallGoldTiltle.inTheme(
+                            context,
+                            LightColors.goldText,
+                          ),
+                        ),
                         Padding(
                           padding: const EdgeInsets.only(top: 32.0),
                           child: AppText(
                             "Staff Login",
-                            style: AppFonts.subTitle.copyWith(
-                              fontSize: 30,
-                              fontWeight: .bold,
-                              height: 1,
-                            ),
+                            style: AppFonts.subTitle
+                                .inTheme(context, LightColors.secondaryText)
+                                .copyWith(
+                                  fontSize: 30,
+                                  fontWeight: .bold,
+                                  height: 1,
+                                ),
                           ),
                         ),
                         AppText(
                           "Please login to access your account",
-                          style: AppFonts.subTitle.copyWith(fontSize: 16),
+                          style: AppFonts.subTitle
+                              .inTheme(context, LightColors.secondaryText)
+                              .copyWith(fontSize: 16),
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 28),
@@ -139,20 +158,36 @@ class LoginView extends StatelessWidget {
                                       double.infinity,
                                       55,
                                     ),
-                                    backgroundColor: AppColors.goldDark,
+                                    backgroundColor: AppColors.goldDark.inTheme(
+                                      context,
+                                      LightColors.gold,
+                                    ),
                                   ),
 
                                   child: state is AuthLoginLoadingState
-                                      ? const CircularProgressIndicator(
-                                          color: Color(0xff3B2414),
+                                      ? CircularProgressIndicator(
+                                          color: const Color(0xff3B2414)
+                                              .inTheme(
+                                                context,
+                                                LightColors.onGold,
+                                              ),
                                         )
                                       : AppText(
                                           'Login',
-                                          style: AppFonts.subTitle.copyWith(
-                                            color: const Color(0xff3B2414),
-                                            fontSize: 24,
-                                            fontWeight: FontWeight.bold,
-                                          ),
+                                          style: AppFonts.subTitle
+                                              .inTheme(
+                                                context,
+                                                LightColors.secondaryText,
+                                              )
+                                              .copyWith(
+                                                color: const Color(0xff3B2414)
+                                                    .inTheme(
+                                                      context,
+                                                      LightColors.onGold,
+                                                    ),
+                                                fontSize: 24,
+                                                fontWeight: FontWeight.bold,
+                                              ),
                                         ),
                                 ),
                               ],
@@ -164,7 +199,10 @@ class LoginView extends StatelessWidget {
                               Navigator.pushNamed(context, '/forgot_password'),
                           child: AppText(
                             "Forgot Password?",
-                            style: AppFonts.subTitle,
+                            style: AppFonts.subTitle.inTheme(
+                              context,
+                              LightColors.secondaryText,
+                            ),
                           ),
                         ),
                       ],

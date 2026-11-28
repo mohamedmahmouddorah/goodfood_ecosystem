@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
@@ -91,7 +92,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                   ? Icons.arrow_forward_ios_rounded
                   : Icons.arrow_back_ios_new_rounded,
               size: 27,
-              color: Colors.white,
+              color: Colors.white.inTheme(context, LightColors.text),
             ),
           ),
           title: Column(
@@ -99,15 +100,23 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
             children: [
               AppText(
                 'GoodFood',
-                style: AppFonts.mainTitle.copyWith(
-                  fontSize: MediaQuery.sizeOf(context).width >= 800 ? 34 : 24,
-                ),
+                style: AppFonts.mainTitle
+                    .inTheme(context, LightColors.text)
+                    .copyWith(
+                      fontSize: MediaQuery.sizeOf(context).width >= 800
+                          ? 34
+                          : 24,
+                    ),
               ),
               AppText(
                 'RESTAURANT',
-                style: AppFonts.smallGoldTiltle.copyWith(
-                  fontSize: MediaQuery.sizeOf(context).width >= 800 ? 14 : null,
-                ),
+                style: AppFonts.smallGoldTiltle
+                    .inTheme(context, LightColors.goldText)
+                    .copyWith(
+                      fontSize: MediaQuery.sizeOf(context).width >= 800
+                          ? 14
+                          : null,
+                    ),
               ),
             ],
           ),
@@ -116,6 +125,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
         body: DecoratedBox(
           decoration: BoxDecoration(
             image: DecorationImage(
+              colorFilter: context.lightPhotoTint,
               image: AssetImage('${AppAssets.path}login_background.png'),
               fit: BoxFit.cover,
               alignment: Alignment.center,
@@ -137,10 +147,14 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                       constraints: const BoxConstraints(maxWidth: 900),
                       padding: EdgeInsets.all(wide ? 42 : 24),
                       decoration: BoxDecoration(
-                        color: const Color(0xE6001014),
+                        color: const Color(
+                          0xE6001014,
+                        ).inTheme(context, LightColors.background),
                         borderRadius: BorderRadius.circular(wide ? 30 : 22),
                         border: Border.all(
-                          color: AppColors.cardBorder.withOpacity(.75),
+                          color: AppColors.cardBorder
+                              .inTheme(context, LightColors.border)
+                              .withOpacity(.75),
                         ),
                         boxShadow: const [
                           BoxShadow(
@@ -158,19 +172,24 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                           children: [
                             AppText(
                               'Your Details',
-                              style: AppFonts.mainTitle.copyWith(
-                                fontSize: 34 * scale,
-                              ),
+                              style: AppFonts.mainTitle
+                                  .inTheme(context, LightColors.text)
+                                  .copyWith(fontSize: 34 * scale),
                             ),
                             SizedBox(height: 8),
                             AppText(
                               widget.editMode
                                   ? 'Update your customer details.'
                                   : 'Please enter your table information to start ordering.',
-                              style: AppFonts.subTitle.copyWith(
-                                fontSize: 16 * scale,
-                                color: Colors.white70,
-                              ),
+                              style: AppFonts.subTitle
+                                  .inTheme(context, LightColors.secondaryText)
+                                  .copyWith(
+                                    fontSize: 16 * scale,
+                                    color: Colors.white70.inTheme(
+                                      context,
+                                      LightColors.secondaryText,
+                                    ),
+                                  ),
                             ),
                             SizedBox(height: wide ? 34 : 24),
                             if (wide)
@@ -207,8 +226,14 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                                   }
                                 },
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.goldDark,
-                                  foregroundColor: Colors.black,
+                                  backgroundColor: AppColors.goldDark.inTheme(
+                                    context,
+                                    LightColors.gold,
+                                  ),
+                                  foregroundColor: Colors.black.inTheme(
+                                    context,
+                                    LightColors.onGold,
+                                  ),
                                   elevation: 4,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
@@ -221,16 +246,27 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                                       widget.editMode
                                           ? 'Save Changes'
                                           : 'Continue',
-                                      style: AppFonts.subTitle.copyWith(
-                                        color: Colors.black,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 19 * scale,
-                                      ),
+                                      style: AppFonts.subTitle
+                                          .inTheme(
+                                            context,
+                                            LightColors.secondaryText,
+                                          )
+                                          .copyWith(
+                                            color: Colors.black.inTheme(
+                                              context,
+                                              LightColors.onGold,
+                                            ),
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 19 * scale,
+                                          ),
                                     ),
                                     SizedBox(width: 10),
                                     Icon(
                                       Icons.arrow_forward_rounded,
-                                      color: Colors.black,
+                                      color: Colors.black.inTheme(
+                                        context,
+                                        LightColors.onGold,
+                                      ),
                                       size: 26 * scale,
                                     ),
                                   ],
@@ -256,7 +292,9 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
     children: [
       AppText(
         'Table Number',
-        style: AppFonts.boldSubTitleWhite18.copyWith(fontSize: 18),
+        style: AppFonts.boldSubTitleWhite18
+            .inTheme(context, LightColors.text)
+            .copyWith(fontSize: 18),
       ),
       SizedBox(height: 8),
       AppTextFields(
@@ -272,7 +310,9 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
     children: [
       AppText(
         'Number of Guests',
-        style: AppFonts.boldSubTitleWhite18.copyWith(fontSize: 18),
+        style: AppFonts.boldSubTitleWhite18
+            .inTheme(context, LightColors.text)
+            .copyWith(fontSize: 18),
       ),
       SizedBox(height: 8),
       GuestsNumber(
@@ -287,7 +327,9 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
     children: [
       AppText(
         'Your Name (Optional)',
-        style: AppFonts.boldSubTitleWhite18.copyWith(fontSize: 18),
+        style: AppFonts.boldSubTitleWhite18
+            .inTheme(context, LightColors.text)
+            .copyWith(fontSize: 18),
       ),
       SizedBox(height: 8),
       AppTextFields(

@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -25,12 +26,24 @@ class MenuMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: MenuPalette.muted, size: 42),
+            Icon(
+              icon,
+              color: MenuPalette.muted.inTheme(
+                context,
+                LightColors.secondaryText,
+              ),
+              size: 42,
+            ),
             const SizedBox(height: 12),
             AppText(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: MenuPalette.muted),
+              style: TextStyle(
+                color: MenuPalette.muted.inTheme(
+                  context,
+                  LightColors.secondaryText,
+                ),
+              ),
             ),
             if (actionLabel != null) ...[
               const SizedBox(height: 12),
@@ -38,7 +51,12 @@ class MenuMessage extends StatelessWidget {
                 onPressed: onAction,
                 child: AppText(
                   actionLabel!,
-                  style: const TextStyle(color: MenuPalette.gold),
+                  style: TextStyle(
+                    color: MenuPalette.gold.inTheme(
+                      context,
+                      LightColors.goldText,
+                    ),
+                  ),
                 ),
               ),
             ],

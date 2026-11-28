@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
@@ -25,9 +26,14 @@ class RoleContainer extends StatelessWidget {
       child: Container(
         height: 330,
         decoration: BoxDecoration(
-          color: AppColors.cardBackground,
+          color: AppColors.cardBackground.inTheme(context, LightColors.surface),
           borderRadius: BorderRadius.circular(25),
-          border: BoxBorder.all(color: AppColors.goldenYellow),
+          border: BoxBorder.all(
+            color: AppColors.goldenYellow.inTheme(
+              context,
+              LightColors.goldText,
+            ),
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -43,15 +49,27 @@ class RoleContainer extends StatelessWidget {
                   child: Center(
                     child: AppText(
                       type,
-                      style: AppFonts.subTitle.copyWith(
-                        color: Colors.white,
-                        fontSize: 24,
-                      ),
+                      style: AppFonts.subTitle
+                          .inTheme(context, LightColors.secondaryText)
+                          .copyWith(
+                            color: Colors.white.inTheme(
+                              context,
+                              LightColors.text,
+                            ),
+                            fontSize: 24,
+                          ),
                     ),
                   ),
                 ),
               ),
-              AppText(desc, style: AppFonts.subTitle, textAlign: .center),
+              AppText(
+                desc,
+                style: AppFonts.subTitle.inTheme(
+                  context,
+                  LightColors.secondaryText,
+                ),
+                textAlign: .center,
+              ),
             ],
           ),
         ),

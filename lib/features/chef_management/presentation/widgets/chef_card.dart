@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:goodfood_ecosystem/features/auth/data/model/user_model.dart';
@@ -23,9 +24,12 @@ class ChefCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
+        color: AppColors.cardBackground.inTheme(context, LightColors.surface),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cardBorder, width: 1),
+        border: Border.all(
+          color: AppColors.cardBorder.inTheme(context, LightColors.border),
+          width: 1,
+        ),
       ),
       child: Row(
         children: [
@@ -38,13 +42,17 @@ class ChefCard extends StatelessWidget {
                 height: 56,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF232630),
+                  color: const Color(
+                    0xFF232630,
+                  ).inTheme(context, LightColors.secondarySurface),
                   border: Border.all(
-                    color: const Color(0xFF2C303E),
+                    color: const Color(
+                      0xFF2C303E,
+                    ).inTheme(context, LightColors.border),
                     width: 1.5,
                   ),
                 ),
-                child: ClipOval(child: _buildAvatar(chef)),
+                child: ClipOval(child: _buildAvatar(context, chef)),
               ),
               Positioned(
                 bottom: 0,
@@ -54,11 +62,20 @@ class ChefCard extends StatelessWidget {
                   height: 14,
                   decoration: BoxDecoration(
                     color: chef.isActive
-                        ? AppColors.activeGreen
-                        : AppColors.inactiveDot,
+                        ? AppColors.activeGreen.inTheme(
+                            context,
+                            LightColors.success,
+                          )
+                        : AppColors.inactiveDot.inTheme(
+                            context,
+                            LightColors.secondaryText,
+                          ),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppColors.cardBackground,
+                      color: AppColors.cardBackground.inTheme(
+                        context,
+                        LightColors.surface,
+                      ),
                       width: 2.2,
                     ),
                   ),
@@ -81,8 +98,11 @@ class ChefCard extends StatelessWidget {
                         chef.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textWhite,
+                        style: TextStyle(
+                          color: AppColors.textWhite.inTheme(
+                            context,
+                            LightColors.text,
+                          ),
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           letterSpacing: -0.2,
@@ -97,13 +117,18 @@ class ChefCard extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.primaryGold.withValues(alpha: 0.2),
+                          color: AppColors.primaryGold
+                              .inTheme(context, LightColors.gold)
+                              .withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const AppText(
+                        child: AppText(
                           'ADMIN',
                           style: TextStyle(
-                            color: AppColors.primaryGold,
+                            color: AppColors.primaryGold.inTheme(
+                              context,
+                              LightColors.goldText,
+                            ),
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
                           ),
@@ -117,8 +142,11 @@ class ChefCard extends StatelessWidget {
                   chef.email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
+                  style: TextStyle(
+                    color: AppColors.textMuted.inTheme(
+                      context,
+                      LightColors.secondaryText,
+                    ),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w400,
                   ),
@@ -129,8 +157,11 @@ class ChefCard extends StatelessWidget {
                     chef.phone!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textPlaceholder,
+                    style: TextStyle(
+                      color: AppColors.textPlaceholder.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
                       fontSize: 11.5,
                     ),
                   ),
@@ -144,13 +175,25 @@ class ChefCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: chef.isActive
-                        ? AppColors.activeGreenBg
-                        : AppColors.inactiveRedBg,
+                        ? AppColors.activeGreenBg.inTheme(
+                            context,
+                            LightColors.secondarySurface,
+                          )
+                        : AppColors.inactiveRedBg.inTheme(
+                            context,
+                            LightColors.secondarySurface,
+                          ),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: chef.isActive
-                          ? AppColors.activeGreenBorder
-                          : AppColors.inactiveRedBorder,
+                          ? AppColors.activeGreenBorder.inTheme(
+                              context,
+                              LightColors.success,
+                            )
+                          : AppColors.inactiveRedBorder.inTheme(
+                              context,
+                              LightColors.error,
+                            ),
                       width: 0.8,
                     ),
                   ),
@@ -162,8 +205,14 @@ class ChefCard extends StatelessWidget {
                         height: 6,
                         decoration: BoxDecoration(
                           color: chef.isActive
-                              ? AppColors.activeGreen
-                              : AppColors.inactiveRed,
+                              ? AppColors.activeGreen.inTheme(
+                                  context,
+                                  LightColors.success,
+                                )
+                              : AppColors.inactiveRed.inTheme(
+                                  context,
+                                  LightColors.error,
+                                ),
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -172,8 +221,14 @@ class ChefCard extends StatelessWidget {
                         chef.isActive ? 'Active' : 'Inactive',
                         style: TextStyle(
                           color: chef.isActive
-                              ? AppColors.activeGreen
-                              : AppColors.inactiveRed,
+                              ? AppColors.activeGreen.inTheme(
+                                  context,
+                                  LightColors.success,
+                                )
+                              : AppColors.inactiveRed.inTheme(
+                                  context,
+                                  LightColors.error,
+                                ),
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
                         ),
@@ -197,27 +252,43 @@ class ChefCard extends StatelessWidget {
                   child: Container(
                     width: 38,
                     height: 38,
-                    decoration: const BoxDecoration(
-                      color: AppColors.actionCircle,
+                    decoration: BoxDecoration(
+                      color: AppColors.actionCircle.inTheme(
+                        context,
+                        LightColors.secondarySurface,
+                      ),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.edit_outlined,
-                      color: AppColors.primaryGold,
+                      color: AppColors.primaryGold.inTheme(
+                        context,
+                        LightColors.goldText,
+                      ),
                       size: 18,
                     ),
                   ),
                 ),
               ),
               PopupMenuButton<String>(
-                color: const Color(0xFF1E212B),
+                color: const Color(
+                  0xFF1E212B,
+                ).inTheme(context, LightColors.surface),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: AppColors.cardBorder),
+                  side: BorderSide(
+                    color: AppColors.cardBorder.inTheme(
+                      context,
+                      LightColors.border,
+                    ),
+                  ),
                 ),
-                icon: const Icon(
+                icon: Icon(
                   Icons.more_vert,
-                  color: AppColors.textMuted,
+                  color: AppColors.textMuted.inTheme(
+                    context,
+                    LightColors.secondaryText,
+                  ),
                   size: 20,
                 ),
                 onSelected: (value) {
@@ -233,16 +304,25 @@ class ChefCard extends StatelessWidget {
                   PopupMenuItem(
                     value: 'edit',
                     child: Row(
-                      children: const [
+                      children: [
                         Icon(
                           Icons.edit_outlined,
-                          color: AppColors.primaryGold,
+                          color: AppColors.primaryGold.inTheme(
+                            context,
+                            LightColors.goldText,
+                          ),
                           size: 18,
                         ),
                         SizedBox(width: 10),
                         AppText(
                           'Edit Chef',
-                          style: TextStyle(color: Colors.white, fontSize: 13.5),
+                          style: TextStyle(
+                            color: Colors.white.inTheme(
+                              context,
+                              LightColors.text,
+                            ),
+                            fontSize: 13.5,
+                          ),
                         ),
                       ],
                     ),
@@ -256,15 +336,24 @@ class ChefCard extends StatelessWidget {
                               ? Icons.cancel_outlined
                               : Icons.check_circle_outline,
                           color: chef.isActive
-                              ? AppColors.inactiveRed
-                              : AppColors.activeGreen,
+                              ? AppColors.inactiveRed.inTheme(
+                                  context,
+                                  LightColors.error,
+                                )
+                              : AppColors.activeGreen.inTheme(
+                                  context,
+                                  LightColors.success,
+                                ),
                           size: 18,
                         ),
                         const SizedBox(width: 10),
                         AppText(
                           chef.isActive ? 'Set Inactive' : 'Set Active',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: Colors.white.inTheme(
+                              context,
+                              LightColors.text,
+                            ),
                             fontSize: 13.5,
                           ),
                         ),
@@ -275,17 +364,23 @@ class ChefCard extends StatelessWidget {
                   PopupMenuItem(
                     value: 'delete',
                     child: Row(
-                      children: const [
+                      children: [
                         Icon(
                           Icons.delete_outline,
-                          color: AppColors.inactiveRed,
+                          color: AppColors.inactiveRed.inTheme(
+                            context,
+                            LightColors.error,
+                          ),
                           size: 18,
                         ),
                         SizedBox(width: 10),
                         AppText(
                           'Delete Chef',
                           style: TextStyle(
-                            color: AppColors.inactiveRed,
+                            color: AppColors.inactiveRed.inTheme(
+                              context,
+                              LightColors.error,
+                            ),
                             fontSize: 13.5,
                           ),
                         ),
@@ -301,7 +396,7 @@ class ChefCard extends StatelessWidget {
     );
   }
 
-  Widget _buildAvatar(UserModel chef) {
+  Widget _buildAvatar(BuildContext context, UserModel chef) {
     final avatar = chef.imgUrl;
     final hasValidAvatar =
         avatar != null &&
@@ -309,22 +404,26 @@ class ChefCard extends StatelessWidget {
         avatar.trim().toLowerCase() != 'none';
 
     if (!hasValidAvatar) {
-      return _buildPlaceholder(chef);
+      return _buildPlaceholder(context, chef);
     }
 
     return Image.network(
       avatar,
       fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => _buildPlaceholder(chef),
+      errorBuilder: (context, error, stackTrace) =>
+          _buildPlaceholder(context, chef),
       loadingBuilder: (context, child, loadingProgress) {
         if (loadingProgress == null) return child;
-        return const Center(
+        return Center(
           child: SizedBox(
             width: 20,
             height: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.primaryGold,
+              color: AppColors.primaryGold.inTheme(
+                context,
+                LightColors.goldText,
+              ),
             ),
           ),
         );
@@ -332,7 +431,7 @@ class ChefCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPlaceholder(UserModel chef) {
+  Widget _buildPlaceholder(BuildContext context, UserModel chef) {
     final initial = chef.name.trim().isNotEmpty
         ? chef.name.trim()[0].toUpperCase()
         : '?';
@@ -340,8 +439,8 @@ class ChefCard extends StatelessWidget {
     return Center(
       child: AppText(
         initial,
-        style: const TextStyle(
-          color: AppColors.primaryGold,
+        style: TextStyle(
+          color: AppColors.primaryGold.inTheme(context, LightColors.goldText),
           fontSize: 20,
           fontWeight: FontWeight.bold,
         ),

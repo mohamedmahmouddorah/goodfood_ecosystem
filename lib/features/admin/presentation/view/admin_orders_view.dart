@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -75,10 +76,10 @@ class _AdminOrdersViewState extends State<AdminOrdersView> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: adminBackground,
+    backgroundColor: adminBackground.inTheme(context, LightColors.background),
     appBar: AppBar(
       title: AppText(widget.kitchenOnly ? 'Kitchen Overview' : 'Manage Orders'),
-      backgroundColor: adminBackground,
+      backgroundColor: adminBackground.inTheme(context, LightColors.background),
       actions: const [LanguageToggle()],
     ),
     body: AdminPageWidth(
@@ -222,7 +223,12 @@ class AdminOrderCard extends StatelessWidget {
               ),
               Text(
                 _dateTime(context, order.createdAt),
-                style: const TextStyle(color: MenuPalette.muted),
+                style: TextStyle(
+                  color: MenuPalette.muted.inTheme(
+                    context,
+                    LightColors.secondaryText,
+                  ),
+                ),
               ),
               if (!compact)
                 if (_present(order.clientName) case final String name)
@@ -232,10 +238,15 @@ class AdminOrderCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${context.tr('Assigned chef')} · ${_chef(context, order)}',
-            style: const TextStyle(color: MenuPalette.muted),
+            style: TextStyle(
+              color: MenuPalette.muted.inTheme(
+                context,
+                LightColors.secondaryText,
+              ),
+            ),
           ),
           if (!compact) ...[
-            const Divider(color: adminBorder),
+            Divider(color: adminBorder.inTheme(context, LightColors.border)),
             Wrap(
               spacing: 12,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -267,10 +278,10 @@ class _OrderDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: adminBackground,
+    backgroundColor: adminBackground.inTheme(context, LightColors.background),
     appBar: AppBar(
       title: const AppText('Order Details'),
-      backgroundColor: adminBackground,
+      backgroundColor: adminBackground.inTheme(context, LightColors.background),
       actions: const [LanguageToggle()],
     ),
     body: AdminPageWidth(
@@ -388,7 +399,12 @@ class _Detail extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: const TextStyle(color: MenuPalette.muted),
+            style: TextStyle(
+              color: MenuPalette.muted.inTheme(
+                context,
+                LightColors.secondaryText,
+              ),
+            ),
           ),
         ),
       ],

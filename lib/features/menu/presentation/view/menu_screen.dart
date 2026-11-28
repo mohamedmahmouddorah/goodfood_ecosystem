@@ -1,3 +1,5 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
+import 'package:goodfood_ecosystem/core/widgets/theme_toggle.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
@@ -79,7 +81,10 @@ class _MenuViewState extends State<_MenuView> {
         }
       },
       child: Scaffold(
-        backgroundColor: MenuPalette.bg,
+        backgroundColor: MenuPalette.bg.inTheme(
+          context,
+          LightColors.background,
+        ),
         body: LayoutBuilder(
           builder: (context, layout) {
             final useSideNavigation = layout.maxWidth >= 1000;
@@ -105,7 +110,10 @@ class _MenuViewState extends State<_MenuView> {
                                 AppText(
                                   'Our menu',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: Colors.white.inTheme(
+                                      context,
+                                      LightColors.text,
+                                    ),
                                     fontSize:
                                         MediaQuery.sizeOf(context).width >= 800
                                         ? 36
@@ -117,7 +125,10 @@ class _MenuViewState extends State<_MenuView> {
                                 AppText(
                                   'Made fresh, served with care.',
                                   style: TextStyle(
-                                    color: MenuPalette.muted,
+                                    color: MenuPalette.muted.inTheme(
+                                      context,
+                                      LightColors.secondaryText,
+                                    ),
                                     fontSize:
                                         MediaQuery.sizeOf(context).width >= 800
                                         ? 18
@@ -145,18 +156,32 @@ class _MenuViewState extends State<_MenuView> {
                           child: TextField(
                             controller: _searchController,
                             onChanged: context.read<MenuCubit>().search,
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(
+                              color: Colors.white.inTheme(
+                                context,
+                                LightColors.text,
+                              ),
+                            ),
                             decoration: InputDecoration(
                               hintText: context.tr('Search meals'),
-                              hintStyle: const TextStyle(
-                                color: MenuPalette.muted,
+                              hintStyle: TextStyle(
+                                color: MenuPalette.muted.inTheme(
+                                  context,
+                                  LightColors.secondaryText,
+                                ),
                               ),
-                              prefixIcon: const Icon(
+                              prefixIcon: Icon(
                                 Icons.search,
-                                color: MenuPalette.muted,
+                                color: MenuPalette.muted.inTheme(
+                                  context,
+                                  LightColors.secondaryText,
+                                ),
                               ),
                               filled: true,
-                              fillColor: MenuPalette.surface,
+                              fillColor: MenuPalette.surface.inTheme(
+                                context,
+                                LightColors.surface,
+                              ),
                               contentPadding: EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical:
@@ -186,20 +211,29 @@ class _MenuViewState extends State<_MenuView> {
                                   ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: MenuPalette.border,
+                                borderSide: BorderSide(
+                                  color: MenuPalette.border.inTheme(
+                                    context,
+                                    LightColors.border,
+                                  ),
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: MenuPalette.border,
+                                borderSide: BorderSide(
+                                  color: MenuPalette.border.inTheme(
+                                    context,
+                                    LightColors.border,
+                                  ),
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: MenuPalette.gold,
+                                borderSide: BorderSide(
+                                  color: MenuPalette.gold.inTheme(
+                                    context,
+                                    LightColors.goldText,
+                                  ),
                                 ),
                               ),
                             ),
@@ -215,11 +249,17 @@ class _MenuViewState extends State<_MenuView> {
                     ),
                   ),
                   if (state.isRefreshing && state.meals.isNotEmpty)
-                    const SliverToBoxAdapter(
+                    SliverToBoxAdapter(
                       child: LinearProgressIndicator(
-                        color: MenuPalette.gold,
+                        color: MenuPalette.gold.inTheme(
+                          context,
+                          LightColors.gold,
+                        ),
                         minHeight: 2,
-                        backgroundColor: MenuPalette.border,
+                        backgroundColor: MenuPalette.border.inTheme(
+                          context,
+                          LightColors.border,
+                        ),
                       ),
                     ),
                   if (state.isFromCache ||
@@ -231,25 +271,39 @@ class _MenuViewState extends State<_MenuView> {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 1600),
                             child: Material(
-                              color: MenuPalette.surface,
+                              color: MenuPalette.surface.inTheme(
+                                context,
+                                LightColors.surface,
+                              ),
                               borderRadius: BorderRadius.circular(12),
                               child: ListTile(
                                 dense: true,
-                                leading: const Icon(
+                                leading: Icon(
                                   Icons.wifi_off_outlined,
-                                  color: MenuPalette.gold,
+                                  color: MenuPalette.gold.inTheme(
+                                    context,
+                                    LightColors.goldText,
+                                  ),
                                 ),
                                 title: AppText(
                                   state.error ??
                                       'Showing saved menu while checking for updates.',
-                                  style: TextStyle(color: Colors.white),
+                                  style: TextStyle(
+                                    color: Colors.white.inTheme(
+                                      context,
+                                      LightColors.text,
+                                    ),
+                                  ),
                                 ),
                                 trailing: IconButton(
                                   onPressed: context.read<MenuCubit>().load,
                                   tooltip: context.tr('Refresh menu'),
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.refresh,
-                                    color: MenuPalette.gold,
+                                    color: MenuPalette.gold.inTheme(
+                                      context,
+                                      LightColors.goldText,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -260,11 +314,14 @@ class _MenuViewState extends State<_MenuView> {
                     ),
                   const SliverToBoxAdapter(child: SizedBox(height: 16)),
                   if (state.status == MenuStatus.loading)
-                    const SliverFillRemaining(
+                    SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
                         child: CircularProgressIndicator(
-                          color: MenuPalette.gold,
+                          color: MenuPalette.gold.inTheme(
+                            context,
+                            LightColors.goldText,
+                          ),
                         ),
                       ),
                     )
@@ -366,18 +423,36 @@ class _MenuViewState extends State<_MenuView> {
               selectedIndex: 1,
               onDestinationSelected: (index) =>
                   _handleNavigation(context, index),
-              backgroundColor: MenuPalette.bg,
-              indicatorColor: MenuPalette.surface,
-              selectedColor: MenuPalette.gold,
-              unselectedColor: MenuPalette.muted,
+              backgroundColor: MenuPalette.bg.inTheme(
+                context,
+                LightColors.background,
+              ),
+              indicatorColor: MenuPalette.surface.inTheme(
+                context,
+                LightColors.surface,
+              ),
+              selectedColor: MenuPalette.gold.inTheme(
+                context,
+                LightColors.goldText,
+              ),
+              unselectedColor: MenuPalette.muted.inTheme(
+                context,
+                LightColors.secondaryText,
+              ),
               width: 240,
             );
             final toolbarHeight = useSideNavigation ? 104.0 : 64.0;
             final menuAppBar = SizedBox(
               height: toolbarHeight,
               child: AppBar(
-                backgroundColor: MenuPalette.bg,
-                foregroundColor: Colors.white,
+                backgroundColor: MenuPalette.bg.inTheme(
+                  context,
+                  LightColors.background,
+                ),
+                foregroundColor: Colors.white.inTheme(
+                  context,
+                  LightColors.text,
+                ),
                 automaticallyImplyLeading: false,
                 toolbarHeight: toolbarHeight,
                 titleSpacing: useSideNavigation ? 28 : 16,
@@ -433,10 +508,22 @@ class _MenuViewState extends State<_MenuView> {
                 selectedIndex: 1,
                 onDestinationSelected: (index) =>
                     _handleNavigation(context, index),
-                backgroundColor: MenuPalette.bg,
-                indicatorColor: MenuPalette.surface,
-                selectedColor: MenuPalette.gold,
-                unselectedColor: MenuPalette.muted,
+                backgroundColor: MenuPalette.bg.inTheme(
+                  context,
+                  LightColors.background,
+                ),
+                indicatorColor: MenuPalette.surface.inTheme(
+                  context,
+                  LightColors.surface,
+                ),
+                selectedColor: MenuPalette.gold.inTheme(
+                  context,
+                  LightColors.goldText,
+                ),
+                unselectedColor: MenuPalette.muted.inTheme(
+                  context,
+                  LightColors.secondaryText,
+                ),
               ),
       ),
     );
@@ -498,7 +585,10 @@ class _MenuViewState extends State<_MenuView> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: MenuPalette.surface,
+      backgroundColor: MenuPalette.surface.inTheme(
+        context,
+        LightColors.surface,
+      ),
       builder: (_) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
@@ -506,10 +596,10 @@ class _MenuViewState extends State<_MenuView> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppText(
+              AppText(
                 'Your Details',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Colors.white.inTheme(context, LightColors.text),
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                 ),
@@ -518,17 +608,31 @@ class _MenuViewState extends State<_MenuView> {
               if (customer?.name?.isNotEmpty == true)
                 Text(
                   customer!.name!,
-                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                  style: TextStyle(
+                    color: Colors.white.inTheme(context, LightColors.text),
+                    fontSize: 16,
+                  ),
                 ),
               if (customer?.tableNo != null)
                 AppText(
                   'Table ${customer!.tableNo}',
-                  style: const TextStyle(color: MenuPalette.gold, fontSize: 16),
+                  style: TextStyle(
+                    color: MenuPalette.gold.inTheme(
+                      context,
+                      LightColors.goldText,
+                    ),
+                    fontSize: 16,
+                  ),
                 ),
               if (customer?.tableNo == null)
-                const AppText(
+                AppText(
                   'No customer details yet.',
-                  style: TextStyle(color: MenuPalette.muted),
+                  style: TextStyle(
+                    color: MenuPalette.muted.inTheme(
+                      context,
+                      LightColors.secondaryText,
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -547,14 +651,17 @@ class _MenuHeader extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < 240) {
-          return const Row(
+          return Row(
             children: [
               Expanded(
                 child: Text(
                   'Menu',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white, fontSize: 16),
+                  style: TextStyle(
+                    color: Colors.white.inTheme(context, LightColors.text),
+                    fontSize: 16,
+                  ),
                 ),
               ),
               _CartButton(),
@@ -570,11 +677,14 @@ class _MenuHeader extends StatelessWidget {
               height: 38,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: MenuPalette.gold, width: 1.2),
+                border: Border.all(
+                  color: MenuPalette.gold.inTheme(context, LightColors.gold),
+                  width: 1.2,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.person_outline,
-                color: MenuPalette.gold,
+                color: MenuPalette.gold.inTheme(context, LightColors.goldText),
                 size: 23,
               ),
             ),
@@ -589,7 +699,7 @@ class _MenuHeader extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Colors.white.inTheme(context, LightColors.text),
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
                     ),
@@ -599,7 +709,10 @@ class _MenuHeader extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: MenuPalette.gold,
+                      color: MenuPalette.gold.inTheme(
+                        context,
+                        LightColors.goldText,
+                      ),
                       fontSize: large ? 17 : 9,
                       letterSpacing: 1.2,
                     ),
@@ -607,6 +720,7 @@ class _MenuHeader extends StatelessWidget {
                 ],
               ),
             ),
+            const ThemeToggle(),
             const LanguageToggle(),
             const _CartButton(),
           ],
@@ -647,9 +761,9 @@ class _CartButton extends StatelessWidget {
             height: MediaQuery.sizeOf(context).width >= 800 ? 48 : 40,
           ),
           padding: EdgeInsets.zero,
-          icon: const Icon(
+          icon: Icon(
             Icons.shopping_cart_outlined,
-            color: MenuPalette.gold,
+            color: MenuPalette.gold.inTheme(context, LightColors.goldText),
           ),
         ),
         Positioned(
@@ -662,7 +776,13 @@ class _CartButton extends StatelessWidget {
                 (sum, item) => sum + item.quantity,
               );
 
-              return Text('$numOfItems', style: AppFonts.smallGoldTiltle);
+              return Text(
+                '$numOfItems',
+                style: AppFonts.smallGoldTiltle.inTheme(
+                  context,
+                  LightColors.goldText,
+                ),
+              );
             },
           ),
         ),

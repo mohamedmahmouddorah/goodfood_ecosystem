@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -127,10 +128,10 @@ class AdminPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: _surface,
+    color: _surface.inTheme(context, LightColors.surface),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
-      side: const BorderSide(color: adminBorder),
+      side: BorderSide(color: adminBorder.inTheme(context, LightColors.border)),
     ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(

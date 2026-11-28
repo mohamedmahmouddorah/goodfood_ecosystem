@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -14,10 +15,16 @@ class ChefOrderHistoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: OrdersPalette.background,
+    backgroundColor: OrdersPalette.background.inTheme(
+      context,
+      LightColors.background,
+    ),
     appBar: AppBar(
-      backgroundColor: OrdersPalette.background,
-      foregroundColor: AppColors.textWhite,
+      backgroundColor: OrdersPalette.background.inTheme(
+        context,
+        LightColors.background,
+      ),
+      foregroundColor: AppColors.textWhite.inTheme(context, LightColors.text),
       title: const AppText('Order History'),
     ),
     body: SafeArea(
@@ -31,38 +38,59 @@ class ChefOrderHistoryScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const AppText(
+                  AppText(
                     'Order History',
                     style: TextStyle(
-                      color: AppColors.textWhite,
+                      color: AppColors.textWhite.inTheme(
+                        context,
+                        LightColors.text,
+                      ),
                       fontSize: 28,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const AppText(
+                  AppText(
                     'Orders you have finished preparing',
-                    style: TextStyle(color: OrdersPalette.muted),
+                    style: TextStyle(
+                      color: OrdersPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   if (state.status == ChefOrdersStatus.loading)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(32),
                       child: Center(
                         child: CircularProgressIndicator(
-                          color: AppColors.primaryGold,
+                          color: AppColors.primaryGold.inTheme(
+                            context,
+                            LightColors.goldText,
+                          ),
                         ),
                       ),
                     )
                   else if (state.status == ChefOrdersStatus.denied)
-                    const AppText(
+                    AppText(
                       'An active, signed-in chef account is required.',
-                      style: TextStyle(color: OrdersPalette.muted),
+                      style: TextStyle(
+                        color: OrdersPalette.muted.inTheme(
+                          context,
+                          LightColors.secondaryText,
+                        ),
+                      ),
                     )
                   else if (state.status == ChefOrdersStatus.error) ...[
-                    const AppText(
+                    AppText(
                       'Could not load kitchen orders. Check your connection and Firestore permissions.',
-                      style: TextStyle(color: OrdersPalette.muted),
+                      style: TextStyle(
+                        color: OrdersPalette.muted.inTheme(
+                          context,
+                          LightColors.secondaryText,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Center(
@@ -72,7 +100,7 @@ class ChefOrderHistoryScreen extends StatelessWidget {
                       ),
                     ),
                   ] else if (orders.isEmpty)
-                    _emptyState()
+                    _emptyState(context)
                   else
                     for (final order in orders)
                       Padding(
@@ -103,16 +131,20 @@ class ChefOrderHistoryScreen extends StatelessWidget {
     ),
   );
 
-  Widget _emptyState() => const Padding(
+  Widget _emptyState(BuildContext context) => Padding(
     padding: EdgeInsets.symmetric(vertical: 32),
     child: Column(
       children: [
-        Icon(Icons.history_rounded, color: AppColors.primaryGold, size: 42),
+        Icon(
+          Icons.history_rounded,
+          color: AppColors.primaryGold.inTheme(context, LightColors.goldText),
+          size: 42,
+        ),
         SizedBox(height: 12),
         AppText(
           'No order history yet',
           style: TextStyle(
-            color: AppColors.textWhite,
+            color: AppColors.textWhite.inTheme(context, LightColors.text),
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -120,7 +152,12 @@ class ChefOrderHistoryScreen extends StatelessWidget {
         AppText(
           'Your completed kitchen orders will appear here.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: OrdersPalette.muted),
+          style: TextStyle(
+            color: OrdersPalette.muted.inTheme(
+              context,
+              LightColors.secondaryText,
+            ),
+          ),
         ),
       ],
     ),

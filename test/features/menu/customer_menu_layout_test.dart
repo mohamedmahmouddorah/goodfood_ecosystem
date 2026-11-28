@@ -1,3 +1,7 @@
+import 'package:goodfood_ecosystem/core/theme/app_theme.dart';
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
+import 'package:goodfood_ecosystem/core/theme/theme_cubit.dart';
+import 'package:goodfood_ecosystem/core/widgets/theme_toggle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -65,13 +69,29 @@ void main() {
             AppLocaleCubit.preferenceKey: code,
           });
           final locale = AppLocaleCubit(await SharedPreferences.getInstance());
+          final theme = ThemeCubit(await SharedPreferences.getInstance());
           addTearDown(locale.close);
+          addTearDown(theme.close);
           await tester.pumpWidget(
-            BlocProvider.value(
-              value: locale,
+            MultiBlocProvider(
+              providers: [
+                BlocProvider.value(value: locale),
+                BlocProvider.value(value: theme),
+              ],
               child: BlocBuilder<AppLocaleCubit, Locale>(
                 builder: (context, value) => MaterialApp(
                   locale: value,
+                  theme: AppTheme.light(
+                    value.languageCode == 'ar' ? 'NotoSansArabic' : 'Arimo',
+                  ),
+                  darkTheme: ThemeData(
+                    brightness: Brightness.dark,
+                    fontFamily: value.languageCode == 'ar'
+                        ? 'NotoSansArabic'
+                        : 'Arimo',
+                    fontFamilyFallback: const ['NotoSansArabic'],
+                  ),
+                  themeMode: context.watch<ThemeCubit>().state,
                   supportedLocales: GoodFoodLocalizations.supportedLocales,
                   localizationsDelegates: const [
                     GoodFoodLocalizations.delegate,
@@ -92,7 +112,25 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.byType(MealCard), findsNWidgets(2));
+          final cards = find.byType(MealCard);
+          expect(cards, findsNWidgets(2));
+          final darkRect = tester.getRect(cards.first);
+          expect(tester.element(cards.first).usesLightColors, isFalse);
+          await tester.tap(find.byType(ThemeToggle));
+          await tester.pumpAndSettle();
+          expect(tester.element(cards.first).usesLightColors, isTrue);
+          expect(tester.getRect(cards.first), darkRect);
+          expect(
+            tester
+                .widget<Scaffold>(find.byType(Scaffold).first)
+                .backgroundColor,
+            LightColors.background,
+          );
+          await tester.tap(find.byType(ThemeToggle));
+          await tester.pumpAndSettle();
+          expect(tester.element(cards.first).usesLightColors, isFalse);
+          await tester.tap(find.byType(ThemeToggle));
+          await tester.pumpAndSettle();
           expect(
             tester.getCenter(find.text('AR')).dx,
             lessThan(tester.getCenter(find.text('EN')).dx),

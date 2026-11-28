@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
@@ -102,9 +103,13 @@ class _CheckoutViewState extends State<CheckoutView> {
           final horizontalPadding = isSmall ? 10.0 : (isWide ? 24.0 : 16.0);
 
           return Scaffold(
-            backgroundColor: const Color(0xFF0B1019),
+            backgroundColor: const Color(
+              0xFF0B1019,
+            ).inTheme(context, LightColors.background),
             appBar: AppBar(
-              backgroundColor: const Color(0xFF0B1019),
+              backgroundColor: const Color(
+                0xFF0B1019,
+              ).inTheme(context, LightColors.background),
               elevation: 0,
               leading: Padding(
                 padding: const EdgeInsets.all(8.0),
@@ -113,14 +118,20 @@ class _CheckoutViewState extends State<CheckoutView> {
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF141C28),
+                      color: const Color(
+                        0xFF141C28,
+                      ).inTheme(context, LightColors.surface),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF222D3D)),
+                      border: Border.all(
+                        color: const Color(
+                          0xFF222D3D,
+                        ).inTheme(context, LightColors.border),
+                      ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.arrow_back_ios_new,
                       size: 16,
-                      color: Colors.white,
+                      color: Colors.white.inTheme(context, LightColors.text),
                     ),
                   ),
                 ),
@@ -132,18 +143,22 @@ class _CheckoutViewState extends State<CheckoutView> {
                   children: [
                     AppText(
                       "Checkout",
-                      style: AppFonts.boldSubTitleWhite18.copyWith(
-                        fontSize: isWide ? 30 : (isSmall ? 16 : 18),
-                      ),
+                      style: AppFonts.boldSubTitleWhite18
+                          .inTheme(context, LightColors.text)
+                          .copyWith(
+                            fontSize: isWide ? 30 : (isSmall ? 16 : 18),
+                          ),
                     ),
                     const SizedBox(height: 2),
                     AppText(
                       "GOODFOOD DINING",
-                      style: AppFonts.smallGoldTiltle.copyWith(
-                        fontSize: isWide ? 14 : (isSmall ? 8 : 10),
-                        letterSpacing: 1.2,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: AppFonts.smallGoldTiltle
+                          .inTheme(context, LightColors.goldText)
+                          .copyWith(
+                            fontSize: isWide ? 14 : (isSmall ? 8 : 10),
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.bold,
+                          ),
                     ),
                   ],
                 ),
@@ -161,10 +176,14 @@ class _CheckoutViewState extends State<CheckoutView> {
                         vertical: isSmall ? 4 : 5,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1E1C16),
+                        color: const Color(
+                          0xFF1E1C16,
+                        ).inTheme(context, LightColors.secondarySurface),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppColors.goldLight.withValues(alpha: 0.4),
+                          color: AppColors.goldLight
+                              .inTheme(context, LightColors.gold)
+                              .withValues(alpha: 0.4),
                         ),
                       ),
                       child: Row(
@@ -173,8 +192,11 @@ class _CheckoutViewState extends State<CheckoutView> {
                           Container(
                             width: 6,
                             height: 6,
-                            decoration: const BoxDecoration(
-                              color: AppColors.goldLight,
+                            decoration: BoxDecoration(
+                              color: AppColors.goldLight.inTheme(
+                                context,
+                                LightColors.gold,
+                              ),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -182,7 +204,10 @@ class _CheckoutViewState extends State<CheckoutView> {
                           AppText(
                             "Table $tableNo",
                             style: TextStyle(
-                              color: AppColors.goldLight,
+                              color: AppColors.goldLight.inTheme(
+                                context,
+                                LightColors.goldText,
+                              ),
                               fontSize: isSmall ? 11 : 12,
                               fontWeight: FontWeight.bold,
                             ),
@@ -239,6 +264,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                                     AppText(
                                       "Payment Method",
                                       style: AppFonts.boldSubTitleWhite18
+                                          .inTheme(context, LightColors.text)
                                           .copyWith(fontSize: 16),
                                     ),
                                     const SizedBox(height: 12),
@@ -290,9 +316,9 @@ class _CheckoutViewState extends State<CheckoutView> {
                               const SizedBox(height: 20),
                               AppText(
                                 "Payment Method",
-                                style: AppFonts.boldSubTitleWhite18.copyWith(
-                                  fontSize: 16,
-                                ),
+                                style: AppFonts.boldSubTitleWhite18
+                                    .inTheme(context, LightColors.text)
+                                    .copyWith(fontSize: 16),
                               ),
                               const SizedBox(height: 12),
                               _buildPaymentOption(
@@ -356,33 +382,44 @@ class _CheckoutViewState extends State<CheckoutView> {
             ElevatedButton(
               onPressed: isLoading ? null : () => _onContinueToPayment(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.goldDark,
-                disabledBackgroundColor: AppColors.goldDark.withValues(
-                  alpha: 0.6,
+                backgroundColor: AppColors.goldDark.inTheme(
+                  context,
+                  LightColors.gold,
                 ),
+                disabledBackgroundColor: AppColors.goldDark
+                    .inTheme(context, LightColors.gold)
+                    .withValues(alpha: 0.6),
                 minimumSize: const Size(double.infinity, 54),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
                 elevation: 6,
-                shadowColor: AppColors.goldDark.withValues(alpha: 0.35),
+                shadowColor: AppColors.goldDark
+                    .inTheme(context, LightColors.gold)
+                    .withValues(alpha: 0.35),
               ),
               child: isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 24,
                       height: 24,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: Colors.black,
+                        color: Colors.black.inTheme(
+                          context,
+                          LightColors.onGold,
+                        ),
                       ),
                     )
                   : Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
+                      children: [
                         AppText(
                           "Continue to Payment",
                           style: TextStyle(
-                            color: Colors.black,
+                            color: Colors.black.inTheme(
+                              context,
+                              LightColors.onGold,
+                            ),
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
@@ -390,7 +427,10 @@ class _CheckoutViewState extends State<CheckoutView> {
                         SizedBox(width: 8),
                         Icon(
                           Icons.arrow_forward,
-                          color: Colors.black,
+                          color: Colors.black.inTheme(
+                            context,
+                            LightColors.onGold,
+                          ),
                           size: 20,
                         ),
                       ],
@@ -405,9 +445,11 @@ class _CheckoutViewState extends State<CheckoutView> {
   Widget _buildCustomerDetailsCard(String? clientName, bool isSmall) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF141C28),
+        color: const Color(0xFF141C28).inTheme(context, LightColors.surface),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF1F293B)),
+        border: Border.all(
+          color: const Color(0xFF1F293B).inTheme(context, LightColors.border),
+        ),
       ),
       padding: EdgeInsets.all(isSmall ? 12 : 16),
       child: Column(
@@ -418,12 +460,17 @@ class _CheckoutViewState extends State<CheckoutView> {
                 width: isSmall ? 32 : 36,
                 height: isSmall ? 32 : 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E2536),
+                  color: const Color(
+                    0xFF1E2536,
+                  ).inTheme(context, LightColors.secondarySurface),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   Icons.person_outline,
-                  color: AppColors.goldLight,
+                  color: AppColors.goldLight.inTheme(
+                    context,
+                    LightColors.goldText,
+                  ),
                   size: isSmall ? 18 : 20,
                 ),
               ),
@@ -431,9 +478,9 @@ class _CheckoutViewState extends State<CheckoutView> {
               Expanded(
                 child: AppText(
                   "Customer Details",
-                  style: AppFonts.boldSubTitleWhite18.copyWith(
-                    fontSize: isSmall ? 14 : 16,
-                  ),
+                  style: AppFonts.boldSubTitleWhite18
+                      .inTheme(context, LightColors.text)
+                      .copyWith(fontSize: isSmall ? 14 : 16),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -443,13 +490,17 @@ class _CheckoutViewState extends State<CheckoutView> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
+                  color: const Color(
+                    0xFF1E293B,
+                  ).inTheme(context, LightColors.secondarySurface),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const AppText(
+                child: AppText(
                   "Dine-In",
                   style: TextStyle(
-                    color: Color(0xFF94A3B8),
+                    color: const Color(
+                      0xFF94A3B8,
+                    ).inTheme(context, LightColors.secondaryText),
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                   ),
@@ -461,9 +512,11 @@ class _CheckoutViewState extends State<CheckoutView> {
           // Number of Guests
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.people_outline,
-                color: Color(0xFF94A3B8),
+                color: const Color(
+                  0xFF94A3B8,
+                ).inTheme(context, LightColors.secondaryText),
                 size: 20,
               ),
               const SizedBox(width: 10),
@@ -473,15 +526,17 @@ class _CheckoutViewState extends State<CheckoutView> {
                   children: [
                     AppText(
                       "Number of Guests",
-                      style: AppFonts.boldSubTitleWhite18.copyWith(
-                        fontSize: isSmall ? 13 : 14,
-                      ),
+                      style: AppFonts.boldSubTitleWhite18
+                          .inTheme(context, LightColors.text)
+                          .copyWith(fontSize: isSmall ? 13 : 14),
                     ),
                     const SizedBox(height: 2),
                     AppText(
                       "Standard table arrangement",
                       style: TextStyle(
-                        color: const Color(0xFF64748B),
+                        color: const Color(
+                          0xFF64748B,
+                        ).inTheme(context, LightColors.secondaryText),
                         fontSize: isSmall ? 11 : 12,
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -492,9 +547,15 @@ class _CheckoutViewState extends State<CheckoutView> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0F1722),
+                  color: const Color(
+                    0xFF0F1722,
+                  ).inTheme(context, LightColors.secondarySurface),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF243042)),
+                  border: Border.all(
+                    color: const Color(
+                      0xFF243042,
+                    ).inTheme(context, LightColors.border),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -509,7 +570,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                         }
                       },
                       borderRadius: BorderRadius.circular(8),
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.symmetric(
                           horizontal: 6,
                           vertical: 4,
@@ -517,7 +578,9 @@ class _CheckoutViewState extends State<CheckoutView> {
                         child: AppText(
                           "-",
                           style: TextStyle(
-                            color: Color(0xFF94A3B8),
+                            color: const Color(
+                              0xFF94A3B8,
+                            ).inTheme(context, LightColors.secondaryText),
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
@@ -528,8 +591,11 @@ class _CheckoutViewState extends State<CheckoutView> {
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: AppText(
                         "$_guestsCount",
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: Colors.white.inTheme(
+                            context,
+                            LightColors.text,
+                          ),
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                         ),
@@ -543,7 +609,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                         );
                       },
                       borderRadius: BorderRadius.circular(8),
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.symmetric(
                           horizontal: 6,
                           vertical: 4,
@@ -551,7 +617,9 @@ class _CheckoutViewState extends State<CheckoutView> {
                         child: AppText(
                           "+",
                           style: TextStyle(
-                            color: Color(0xFF94A3B8),
+                            color: const Color(
+                              0xFF94A3B8,
+                            ).inTheme(context, LightColors.secondaryText),
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
@@ -563,13 +631,20 @@ class _CheckoutViewState extends State<CheckoutView> {
               ),
             ],
           ),
-          const Divider(color: Color(0xFF1E293B), height: 28),
+          Divider(
+            color: const Color(
+              0xFF1E293B,
+            ).inTheme(context, LightColors.secondarySurface),
+            height: 28,
+          ),
           // Your Name (Optional)
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.notifications_none,
-                color: Color(0xFF94A3B8),
+                color: const Color(
+                  0xFF94A3B8,
+                ).inTheme(context, LightColors.secondaryText),
                 size: 20,
               ),
               const SizedBox(width: 10),
@@ -581,16 +656,18 @@ class _CheckoutViewState extends State<CheckoutView> {
                       clientName != null && clientName.isNotEmpty
                           ? clientName
                           : "Your Name (Optional)",
-                      style: AppFonts.boldSubTitleWhite18.copyWith(
-                        fontSize: isSmall ? 13 : 14,
-                      ),
+                      style: AppFonts.boldSubTitleWhite18
+                          .inTheme(context, LightColors.text)
+                          .copyWith(fontSize: isSmall ? 13 : 14),
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     AppText(
                       "Display on waiter terminal",
                       style: TextStyle(
-                        color: const Color(0xFF64748B),
+                        color: const Color(
+                          0xFF64748B,
+                        ).inTheme(context, LightColors.secondaryText),
                         fontSize: isSmall ? 11 : 12,
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -603,10 +680,19 @@ class _CheckoutViewState extends State<CheckoutView> {
                 onChanged: (val) {
                   setState(() => _isNameEnabled = val);
                 },
-                activeThumbColor: AppColors.goldLight,
-                activeTrackColor: AppColors.goldLight.withValues(alpha: 0.35),
-                inactiveThumbColor: const Color(0xFF64748B),
-                inactiveTrackColor: const Color(0xFF1E2838),
+                activeThumbColor: AppColors.goldLight.inTheme(
+                  context,
+                  LightColors.gold,
+                ),
+                activeTrackColor: AppColors.goldLight
+                    .inTheme(context, LightColors.gold)
+                    .withValues(alpha: 0.35),
+                inactiveThumbColor: const Color(
+                  0xFF64748B,
+                ).inTheme(context, LightColors.secondaryText),
+                inactiveTrackColor: const Color(
+                  0xFF1E2838,
+                ).inTheme(context, LightColors.secondarySurface),
               ),
             ],
           ),
@@ -624,9 +710,11 @@ class _CheckoutViewState extends State<CheckoutView> {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF141C28),
+        color: const Color(0xFF141C28).inTheme(context, LightColors.surface),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF1F293B)),
+        border: Border.all(
+          color: const Color(0xFF1F293B).inTheme(context, LightColors.border),
+        ),
       ),
       padding: EdgeInsets.all(isSmall ? 12 : 16),
       child: Column(
@@ -636,24 +724,31 @@ class _CheckoutViewState extends State<CheckoutView> {
             children: [
               AppText(
                 "Order Summary",
-                style: AppFonts.boldSubTitleWhite18.copyWith(
-                  fontSize: isSmall ? 14 : 16,
-                ),
+                style: AppFonts.boldSubTitleWhite18
+                    .inTheme(context, LightColors.text)
+                    .copyWith(fontSize: isSmall ? 14 : 16),
               ),
               const SizedBox(width: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2A2318),
+                  color: const Color(
+                    0xFF2A2318,
+                  ).inTheme(context, LightColors.secondarySurface),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: AppColors.goldLight.withValues(alpha: 0.3),
+                    color: AppColors.goldLight
+                        .inTheme(context, LightColors.gold)
+                        .withValues(alpha: 0.3),
                   ),
                 ),
                 child: AppText(
                   "${items.length} items",
-                  style: const TextStyle(
-                    color: AppColors.goldLight,
+                  style: TextStyle(
+                    color: AppColors.goldLight.inTheme(
+                      context,
+                      LightColors.goldText,
+                    ),
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -663,12 +758,16 @@ class _CheckoutViewState extends State<CheckoutView> {
           ),
           const SizedBox(height: 16),
           if (items.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Center(
                 child: AppText(
                   "No items in order",
-                  style: TextStyle(color: Color(0xFF64748B)),
+                  style: TextStyle(
+                    color: const Color(
+                      0xFF64748B,
+                    ).inTheme(context, LightColors.secondaryText),
+                  ),
                 ),
               ),
             )
@@ -695,7 +794,9 @@ class _CheckoutViewState extends State<CheckoutView> {
                             placeholder: (context, url) => Container(
                               width: isSmall ? 44 : 52,
                               height: isSmall ? 44 : 52,
-                              color: const Color(0xFF1E2838),
+                              color: const Color(
+                                0xFF1E2838,
+                              ).inTheme(context, LightColors.secondarySurface),
                             ),
                             errorWidget: (context, url, error) => Image.asset(
                               "${AppAssets.path}placeholder_img.png",
@@ -714,20 +815,26 @@ class _CheckoutViewState extends State<CheckoutView> {
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(
-                                0xFF0F1722,
-                              ).withValues(alpha: 0.9),
+                              color: const Color(0xFF0F1722)
+                                  .inTheme(
+                                    context,
+                                    LightColors.secondarySurface,
+                                  )
+                                  .withValues(alpha: 0.9),
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(
-                                color: AppColors.goldLight.withValues(
-                                  alpha: 0.6,
-                                ),
+                                color: AppColors.goldLight
+                                    .inTheme(context, LightColors.gold)
+                                    .withValues(alpha: 0.6),
                               ),
                             ),
                             child: AppText(
                               "${item.quantity}x",
-                              style: const TextStyle(
-                                color: AppColors.goldLight,
+                              style: TextStyle(
+                                color: AppColors.goldLight.inTheme(
+                                  context,
+                                  LightColors.goldText,
+                                ),
                                 fontSize: 9,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -744,7 +851,10 @@ class _CheckoutViewState extends State<CheckoutView> {
                           Text(
                             item.mealName,
                             style: TextStyle(
-                              color: Colors.white,
+                              color: Colors.white.inTheme(
+                                context,
+                                LightColors.text,
+                              ),
                               fontSize: isSmall ? 13 : 14,
                               fontWeight: FontWeight.w600,
                             ),
@@ -752,10 +862,12 @@ class _CheckoutViewState extends State<CheckoutView> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
-                          const AppText(
+                          AppText(
                             "Freshly prepared",
                             style: TextStyle(
-                              color: Color(0xFF64748B),
+                              color: const Color(
+                                0xFF64748B,
+                              ).inTheme(context, LightColors.secondaryText),
                               fontSize: 12,
                             ),
                             maxLines: 1,
@@ -767,7 +879,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                     AppText(
                       "\$${(item.unitPrice * item.quantity).toStringAsFixed(2)}",
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Colors.white.inTheme(context, LightColors.text),
                         fontSize: isSmall ? 13 : 14,
                         fontWeight: FontWeight.bold,
                       ),
@@ -776,19 +888,29 @@ class _CheckoutViewState extends State<CheckoutView> {
                 );
               },
             ),
-          const Divider(color: Color(0xFF1E293B), height: 26),
+          Divider(
+            color: const Color(
+              0xFF1E293B,
+            ).inTheme(context, LightColors.secondarySurface),
+            height: 26,
+          ),
           // Breakdown
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const AppText(
+              AppText(
                 "Subtotal",
-                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                style: TextStyle(
+                  color: const Color(
+                    0xFF94A3B8,
+                  ).inTheme(context, LightColors.secondaryText),
+                  fontSize: 13,
+                ),
               ),
               AppText(
                 "\$${subtotal.toStringAsFixed(2)}",
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: Colors.white.inTheme(context, LightColors.text),
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -801,9 +923,14 @@ class _CheckoutViewState extends State<CheckoutView> {
             children: [
               Row(
                 children: [
-                  const AppText(
+                  AppText(
                     "Service Charge",
-                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                    style: TextStyle(
+                      color: const Color(
+                        0xFF94A3B8,
+                      ).inTheme(context, LightColors.secondaryText),
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(width: 6),
                   Container(
@@ -812,13 +939,17 @@ class _CheckoutViewState extends State<CheckoutView> {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF3B1E0C),
+                      color: const Color(
+                        0xFF3B1E0C,
+                      ).inTheme(context, LightColors.secondarySurface),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const AppText(
+                    child: AppText(
                       "10%",
                       style: TextStyle(
-                        color: Color(0xFFF97316),
+                        color: const Color(
+                          0xFFF97316,
+                        ).inTheme(context, LightColors.warning),
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
@@ -828,8 +959,8 @@ class _CheckoutViewState extends State<CheckoutView> {
               ),
               AppText(
                 "\$${serviceCharge.toStringAsFixed(2)}",
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: Colors.white.inTheme(context, LightColors.text),
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -837,31 +968,41 @@ class _CheckoutViewState extends State<CheckoutView> {
             ],
           ),
           const SizedBox(height: 8),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               AppText(
                 "Table VAT (Included)",
-                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                style: TextStyle(
+                  color: const Color(
+                    0xFF94A3B8,
+                  ).inTheme(context, LightColors.secondaryText),
+                  fontSize: 13,
+                ),
               ),
               AppText(
                 "\$0.00",
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Colors.white.inTheme(context, LightColors.text),
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
-          const Divider(color: Color(0xFF1E293B), height: 24),
+          Divider(
+            color: const Color(
+              0xFF1E293B,
+            ).inTheme(context, LightColors.secondarySurface),
+            height: 24,
+          ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const AppText(
+              AppText(
                 "TOTAL AMOUNT",
                 style: TextStyle(
-                  color: Colors.white,
+                  color: Colors.white.inTheme(context, LightColors.text),
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.5,
@@ -869,8 +1010,11 @@ class _CheckoutViewState extends State<CheckoutView> {
               ),
               AppText(
                 "\$${total.toStringAsFixed(2)}",
-                style: const TextStyle(
-                  color: AppColors.goldLight,
+                style: TextStyle(
+                  color: AppColors.goldLight.inTheme(
+                    context,
+                    LightColors.goldText,
+                  ),
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
@@ -903,10 +1047,12 @@ class _CheckoutViewState extends State<CheckoutView> {
           vertical: isSmall ? 12 : 14,
         ),
         decoration: BoxDecoration(
-          color: const Color(0xFF141C28),
+          color: const Color(0xFF141C28).inTheme(context, LightColors.surface),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.goldLight : const Color(0xFF1F293B),
+            color: isSelected
+                ? AppColors.goldLight.inTheme(context, LightColors.gold)
+                : const Color(0xFF1F293B).inTheme(context, LightColors.border),
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -916,14 +1062,18 @@ class _CheckoutViewState extends State<CheckoutView> {
               width: isSmall ? 34 : 40,
               height: isSmall ? 34 : 40,
               decoration: BoxDecoration(
-                color: const Color(0xFF1E2536),
+                color: const Color(
+                  0xFF1E2536,
+                ).inTheme(context, LightColors.secondarySurface),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 icon,
                 color: isSelected
-                    ? AppColors.goldLight
-                    : const Color(0xFF94A3B8),
+                    ? AppColors.goldLight.inTheme(context, LightColors.goldText)
+                    : const Color(
+                        0xFF94A3B8,
+                      ).inTheme(context, LightColors.secondaryText),
                 size: isSmall ? 18 : 20,
               ),
             ),
@@ -938,7 +1088,10 @@ class _CheckoutViewState extends State<CheckoutView> {
                         child: AppText(
                           title,
                           style: TextStyle(
-                            color: Colors.white,
+                            color: Colors.white.inTheme(
+                              context,
+                              LightColors.text,
+                            ),
                             fontSize: isSmall ? 13 : 14,
                             fontWeight: FontWeight.bold,
                           ),
@@ -953,13 +1106,17 @@ class _CheckoutViewState extends State<CheckoutView> {
                             vertical: 1.5,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF263244),
+                            color: const Color(
+                              0xFF263244,
+                            ).inTheme(context, LightColors.border),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: AppText(
                             badgeText,
-                            style: const TextStyle(
-                              color: Color(0xFF94A3B8),
+                            style: TextStyle(
+                              color: const Color(
+                                0xFF94A3B8,
+                              ).inTheme(context, LightColors.secondaryText),
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
                             ),
@@ -972,7 +1129,9 @@ class _CheckoutViewState extends State<CheckoutView> {
                   AppText(
                     subtitle,
                     style: TextStyle(
-                      color: const Color(0xFF64748B),
+                      color: const Color(
+                        0xFF64748B,
+                      ).inTheme(context, LightColors.secondaryText),
                       fontSize: isSmall ? 11 : 12,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -988,8 +1147,10 @@ class _CheckoutViewState extends State<CheckoutView> {
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: isSelected
-                      ? AppColors.goldLight
-                      : const Color(0xFF334155),
+                      ? AppColors.goldLight.inTheme(context, LightColors.gold)
+                      : const Color(
+                          0xFF334155,
+                        ).inTheme(context, LightColors.border),
                   width: 2,
                 ),
               ),
@@ -998,8 +1159,11 @@ class _CheckoutViewState extends State<CheckoutView> {
                       child: Container(
                         width: 10,
                         height: 10,
-                        decoration: const BoxDecoration(
-                          color: AppColors.goldLight,
+                        decoration: BoxDecoration(
+                          color: AppColors.goldLight.inTheme(
+                            context,
+                            LightColors.gold,
+                          ),
                           shape: BoxShape.circle,
                         ),
                       ),

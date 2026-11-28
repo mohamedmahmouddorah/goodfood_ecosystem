@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,9 +27,17 @@ class LanguageToggle extends StatelessWidget {
                 Container(
                   height: 28,
                   decoration: BoxDecoration(
-                    color: AppColors.cardBackground,
+                    color: AppColors.cardBackground.inTheme(
+                      context,
+                      LightColors.surface,
+                    ),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.cardBorder),
+                    border: Border.all(
+                      color: AppColors.cardBorder.inTheme(
+                        context,
+                        LightColors.border,
+                      ),
+                    ),
                   ),
                 ),
                 Row(
@@ -68,7 +77,10 @@ class LanguageToggle extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: cubit.state.languageCode == code
-                                      ? AppColors.primaryGold
+                                      ? AppColors.primaryGold.inTheme(
+                                          context,
+                                          LightColors.gold,
+                                        )
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(24),
                                 ),
@@ -78,8 +90,14 @@ class LanguageToggle extends StatelessWidget {
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     color: cubit.state.languageCode == code
-                                        ? AppColors.addChefText
-                                        : AppColors.textMuted,
+                                        ? AppColors.addChefText.inTheme(
+                                            context,
+                                            LightColors.onGold,
+                                          )
+                                        : AppColors.textMuted.inTheme(
+                                            context,
+                                            LightColors.secondaryText,
+                                          ),
                                   ),
                                 ),
                               ),

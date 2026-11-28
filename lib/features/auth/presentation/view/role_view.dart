@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
@@ -45,6 +46,7 @@ class RoleView extends StatelessWidget {
           height: double.infinity,
           decoration: BoxDecoration(
             image: DecorationImage(
+              colorFilter: context.lightPhotoTint,
               opacity: 0.9,
               image: AssetImage("${AppAssets.path}role_background.png"),
               fit: .cover,
@@ -62,21 +64,34 @@ class RoleView extends StatelessWidget {
                       width: 130,
                       height: 90,
                     ),
-                    AppText("GoodFood", style: AppFonts.mainTitle),
-                    AppText("RESTAURANT", style: AppFonts.smallGoldTiltle),
+                    AppText(
+                      "GoodFood",
+                      style: AppFonts.mainTitle.inTheme(
+                        context,
+                        LightColors.text,
+                      ),
+                    ),
+                    AppText(
+                      "RESTAURANT",
+                      style: AppFonts.smallGoldTiltle.inTheme(
+                        context,
+                        LightColors.goldText,
+                      ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.only(top: 32.0),
                       child: AppText(
                         "Select Device Type",
-                        style: AppFonts.subTitle.copyWith(
-                          fontSize: 30,
-                          fontWeight: .bold,
-                        ),
+                        style: AppFonts.subTitle
+                            .inTheme(context, LightColors.secondaryText)
+                            .copyWith(fontSize: 30, fontWeight: .bold),
                       ),
                     ),
                     AppText(
                       "Choose the type of device you are setting up",
-                      style: AppFonts.subTitle.copyWith(fontSize: 16),
+                      style: AppFonts.subTitle
+                          .inTheme(context, LightColors.secondaryText)
+                          .copyWith(fontSize: 16),
                     ),
                     if (roleState is AuthSelectRoleFailState)
                       Padding(

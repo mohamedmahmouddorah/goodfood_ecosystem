@@ -1,3 +1,5 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
+import 'package:goodfood_ecosystem/core/widgets/theme_toggle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -73,9 +75,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
     final name = context.watch<String>();
 
     return Scaffold(
-      backgroundColor: adminBackground,
+      backgroundColor: adminBackground.inTheme(context, LightColors.background),
       appBar: AppBar(
-        backgroundColor: adminBackground,
+        backgroundColor: adminBackground.inTheme(
+          context,
+          LightColors.background,
+        ),
         elevation: 0,
         titleSpacing: 8,
         automaticallyImplyLeading: false,
@@ -87,12 +92,21 @@ class _AdminDashboardState extends State<AdminDashboard> {
               height: 32,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFD4A359), width: 1.5),
-                color: const Color(0xFF131922),
+                border: Border.all(
+                  color: const Color(
+                    0xFFD4A359,
+                  ).inTheme(context, LightColors.gold),
+                  width: 1.5,
+                ),
+                color: const Color(
+                  0xFF131922,
+                ).inTheme(context, LightColors.surface),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.person_outline,
-                color: Color(0xFFD4A359),
+                color: const Color(
+                  0xFFD4A359,
+                ).inTheme(context, LightColors.goldText),
                 size: 18,
               ),
             ),
@@ -102,20 +116,22 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  Text(
                     'GoodFood',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: Colors.white.inTheme(context, LightColors.text),
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   Text(
                     'RESTAURANT',
-                    style: const TextStyle(
-                      color: Color(0xFFD4A359),
+                    style: TextStyle(
+                      color: const Color(
+                        0xFFD4A359,
+                      ).inTheme(context, LightColors.goldText),
                       fontSize: 8,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 1.5,
@@ -126,12 +142,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
           ],
         ),
-        actions: const [LanguageToggle(), AdminLogoutButton()],
+        actions: const [ThemeToggle(), LanguageToggle(), AdminLogoutButton()],
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF101820),
-          border: Border(top: BorderSide(color: Color(0xFF24313D))),
+        decoration: BoxDecoration(
+          color: const Color(0xFF101820).inTheme(context, LightColors.surface),
+          border: Border(
+            top: BorderSide(
+              color: const Color(
+                0xFF24313D,
+              ).inTheme(context, LightColors.border),
+            ),
+          ),
         ),
         padding: const EdgeInsets.fromLTRB(8, 9, 8, 10),
         child: SafeArea(
@@ -166,8 +188,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
               // Admin header label
               AppText(
                 'GoodFood Admin Dashboard',
-                style: const TextStyle(
-                  color: Color(0xFF546373),
+                style: TextStyle(
+                  color: const Color(
+                    0xFF546373,
+                  ).inTheme(context, LightColors.secondaryText),
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -177,8 +201,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
               // Greeting Section
               AppText(
                 'Good Morning, Admin',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: Colors.white.inTheme(context, LightColors.text),
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
@@ -188,14 +212,21 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 name.isEmpty
                     ? "Here's what's happening at your restaurant"
                     : "Welcome, $name",
-                style: const TextStyle(color: Color(0xFF7E8B9B), fontSize: 14),
+                style: TextStyle(
+                  color: const Color(
+                    0xFF7E8B9B,
+                  ).inTheme(context, LightColors.secondaryText),
+                  fontSize: 14,
+                ),
               ),
               if (name.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 AppText(
                   "Here's what's happening at your restaurant",
-                  style: const TextStyle(
-                    color: Color(0xFF7E8B9B),
+                  style: TextStyle(
+                    color: const Color(
+                      0xFF7E8B9B,
+                    ).inTheme(context, LightColors.secondaryText),
                     fontSize: 13,
                   ),
                 ),
@@ -297,8 +328,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
   ) {
     final isSelected = _selectedNavIndex == index;
     final color = isSelected
-        ? const Color(0xFFE5A93C)
-        : const Color(0xFF6B7888);
+        ? const Color(0xFFE5A93C).inTheme(context, LightColors.gold)
+        : const Color(0xFF6B7888).inTheme(context, LightColors.secondaryText);
 
     return InkWell(
       onTap: () => _onNavTap(index),
@@ -361,15 +392,23 @@ class _AdminDashboardState extends State<AdminDashboard> {
               context,
             ).formatDecimal(displayTotal),
             trend: 'Live orders',
-            valueColor: const Color(0xFF55D6B0),
-            trendColor: const Color(0xFF8295A7),
+            valueColor: const Color(
+              0xFF55D6B0,
+            ).inTheme(context, LightColors.success),
+            trendColor: const Color(
+              0xFF8295A7,
+            ).inTheme(context, LightColors.secondaryText),
           ),
           _StatCard(
             title: 'Prep Time',
             value: prepValue,
             trend: '${completedOrders.length} completed',
-            valueColor: const Color(0xFF55D6B0),
-            trendColor: const Color(0xFF8295A7),
+            valueColor: const Color(
+              0xFF55D6B0,
+            ).inTheme(context, LightColors.success),
+            trendColor: const Color(
+              0xFF8295A7,
+            ).inTheme(context, LightColors.secondaryText),
           ),
         ];
         final ratingCard = StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -389,8 +428,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
               title: 'Avg. Rating',
               value: average,
               trend: '${values.length} reviews',
-              valueColor: const Color(0xFFFFC45C),
-              trendColor: const Color(0xFF8295A7),
+              valueColor: const Color(
+                0xFFFFC45C,
+              ).inTheme(context, LightColors.goldText),
+              trendColor: const Color(
+                0xFF8295A7,
+              ).inTheme(context, LightColors.secondaryText),
             );
           },
         );
@@ -411,9 +454,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF14212B),
+        color: const Color(0xFF14212B).inTheme(context, LightColors.surface),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF263744)),
+        border: Border.all(
+          color: const Color(0xFF263744).inTheme(context, LightColors.border),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -425,8 +470,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
             children: [
               AppText(
                 'Orders Overview',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: Colors.white.inTheme(context, LightColors.text),
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
@@ -446,7 +491,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
           SizedBox(
             height: 140,
             child: CustomPaint(
-              painter: _OrdersChartPainter(period: _selectedPeriod),
+              painter: _OrdersChartPainter(
+                period: _selectedPeriod,
+                light: context.usesLightColors,
+              ),
             ),
           ),
         ],
@@ -461,13 +509,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1E2836) : Colors.transparent,
+          color: isSelected
+              ? const Color(0xFF1E2836).inTheme(context, LightColors.border)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
         ),
         child: AppText(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.white : const Color(0xFF7E8B9B),
+            color: isSelected
+                ? Colors.white.inTheme(context, LightColors.text)
+                : const Color(
+                    0xFF7E8B9B,
+                  ).inTheme(context, LightColors.secondaryText),
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           ),
@@ -510,7 +564,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 children: [
                   for (var i = 0; i < docs.length; i++) ...[
                     if (i > 0)
-                      const Divider(color: Color(0xFF263744), height: 18),
+                      Divider(
+                        color: const Color(
+                          0xFF263744,
+                        ).inTheme(context, LightColors.border),
+                        height: 18,
+                      ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -518,12 +577,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFC45C).withOpacity(.13),
+                            color: const Color(0xFFFFC45C)
+                                .inTheme(context, LightColors.gold)
+                                .withOpacity(.13),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.rate_review_outlined,
-                            color: Color(0xFFFFC45C),
+                            color: const Color(
+                              0xFFFFC45C,
+                            ).inTheme(context, LightColors.goldText),
                             size: 19,
                           ),
                         ),
@@ -534,8 +597,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             children: [
                               Text(
                                 'Order #${docs[i].data()['orderId'] ?? docs[i].id}',
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: Colors.white.inTheme(
+                                    context,
+                                    LightColors.text,
+                                  ),
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -549,8 +615,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     : 'No written comment',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xFF91A0AE),
+                                style: TextStyle(
+                                  color: const Color(
+                                    0xFF91A0AE,
+                                  ).inTheme(context, LightColors.secondaryText),
                                   fontSize: 12,
                                 ),
                               ),
@@ -561,15 +629,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.star,
-                              color: Color(0xFFFFC45C),
+                              color: const Color(
+                                0xFFFFC45C,
+                              ).inTheme(context, LightColors.goldText),
                               size: 15,
                             ),
                             Text(
                               '${docs[i].data()['overallRating'] ?? '—'}/5',
-                              style: const TextStyle(
-                                color: Color(0xFFFFC45C),
+                              style: TextStyle(
+                                color: const Color(
+                                  0xFFFFC45C,
+                                ).inTheme(context, LightColors.goldText),
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -608,9 +680,11 @@ class _StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFF131922),
+        color: const Color(0xFF131922).inTheme(context, LightColors.surface),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF1E2836)),
+        border: Border.all(
+          color: const Color(0xFF1E2836).inTheme(context, LightColors.border),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,8 +696,10 @@ class _StatCard extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFF7E8B9B),
+              style: TextStyle(
+                color: const Color(
+                  0xFF7E8B9B,
+                ).inTheme(context, LightColors.secondaryText),
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
@@ -664,7 +740,9 @@ class _StatCard extends StatelessWidget {
 class _OrdersChartPainter extends CustomPainter {
   final String period;
 
-  const _OrdersChartPainter({required this.period});
+  final bool light;
+
+  const _OrdersChartPainter({required this.period, required this.light});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -677,8 +755,8 @@ class _OrdersChartPainter extends CustomPainter {
     if (chartWidth <= 0 || chartHeight <= 0) return;
 
     final yLabels = ['10', '8', '6', '4', '2', '0'];
-    final textStyle = const TextStyle(
-      color: Color(0xFF546373),
+    final textStyle = TextStyle(
+      color: light ? LightColors.secondaryText : const Color(0xFF546373),
       fontSize: 10,
       fontWeight: FontWeight.w500,
     );
@@ -746,16 +824,22 @@ class _OrdersChartPainter extends CustomPainter {
     fillPath.close();
 
     final fillPaint = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFF1B6A4E), Color(0xFF134E3E), Color(0xFF0F362B)],
+        colors: light
+            ? [
+                LightColors.success.withValues(alpha: .24),
+                LightColors.success.withValues(alpha: .12),
+                LightColors.surface,
+              ]
+            : const [Color(0xFF1B6A4E), Color(0xFF134E3E), Color(0xFF0F362B)],
       ).createShader(Rect.fromLTWH(leftMargin, 0, chartWidth, chartHeight))
       ..style = PaintingStyle.fill;
     canvas.drawPath(fillPath, fillPaint);
 
     final strokePaint = Paint()
-      ..color = const Color(0xFF22C55E)
+      ..color = light ? LightColors.success : const Color(0xFF22C55E)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round
@@ -779,7 +863,7 @@ class _OrdersChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _OrdersChartPainter oldDelegate) =>
-      oldDelegate.period != period;
+      oldDelegate.period != period || oldDelegate.light != light;
 }
 
 class _Action extends StatelessWidget {
@@ -795,7 +879,10 @@ class _Action extends StatelessWidget {
     ).push(MaterialPageRoute<void>(builder: (_) => destination)),
     child: Row(
       children: [
-        Icon(icon, color: MenuPalette.gold),
+        Icon(
+          icon,
+          color: MenuPalette.gold.inTheme(context, LightColors.goldText),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: AppText(

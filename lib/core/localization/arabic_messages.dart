@@ -4,6 +4,9 @@ const englishOverrides = {
 };
 
 const arabicMessages = <String, String>{
+  'Use dark theme': 'تفعيل الوضع الداكن',
+  'Use light theme': 'تفعيل الوضع الفاتح',
+  'Could not save theme preference.': 'تعذّر حفظ اختيار المظهر.',
   'GoodFood Admin Dashboard': 'لوحة إدارة GoodFood',
   'Good Morning, Admin': 'صباح الخير، المدير',
   'Good Morning': 'صباح الخير',

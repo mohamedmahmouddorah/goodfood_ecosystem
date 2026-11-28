@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
@@ -45,6 +46,7 @@ class _SplashViewState extends State<SplashView> {
         body: DecoratedBox(
           decoration: BoxDecoration(
             image: DecorationImage(
+              colorFilter: context.lightPhotoTint,
               image: AssetImage('${AppAssets.path}splash_background.png'),
               fit: BoxFit.cover,
               alignment: Alignment.center,
@@ -68,10 +70,14 @@ class _SplashViewState extends State<SplashView> {
                         vertical: wide ? 52 : 36,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xD9001014),
+                        color: const Color(
+                          0xD9001014,
+                        ).inTheme(context, LightColors.background),
                         borderRadius: BorderRadius.circular(30),
                         border: Border.all(
-                          color: AppColors.cardBorder.withValues(alpha: .7),
+                          color: AppColors.cardBorder
+                              .inTheme(context, LightColors.border)
+                              .withValues(alpha: .7),
                         ),
                       ),
                       child: Column(
@@ -85,25 +91,27 @@ class _SplashViewState extends State<SplashView> {
                           ),
                           AppText(
                             'GoodFood',
-                            style: AppFonts.mainTitle.copyWith(
-                              fontSize: 42 * scale,
-                            ),
+                            style: AppFonts.mainTitle
+                                .inTheme(context, LightColors.text)
+                                .copyWith(fontSize: 42 * scale),
                           ),
                           SizedBox(height: 5),
                           AppText(
                             'RESTAURANT',
-                            style: AppFonts.smallGoldTiltle.copyWith(
-                              fontSize: 14 * scale,
-                              letterSpacing: 3,
-                            ),
+                            style: AppFonts.smallGoldTiltle
+                                .inTheme(context, LightColors.goldText)
+                                .copyWith(
+                                  fontSize: 14 * scale,
+                                  letterSpacing: 3,
+                                ),
                           ),
                           SizedBox(height: 24 * scale),
                           AppText(
                             'Good Food - Better Moments',
                             textAlign: TextAlign.center,
-                            style: AppFonts.subTitle.copyWith(
-                              fontSize: 19 * scale,
-                            ),
+                            style: AppFonts.subTitle
+                                .inTheme(context, LightColors.secondaryText)
+                                .copyWith(fontSize: 19 * scale),
                           ),
                           SizedBox(height: 44 * scale),
                           SizedBox(
@@ -111,16 +119,22 @@ class _SplashViewState extends State<SplashView> {
                             child: LinearProgressIndicator(
                               minHeight: 7 * scale,
                               borderRadius: BorderRadius.circular(10),
-                              color: AppColors.goldenYellow,
-                              backgroundColor: Colors.white12,
+                              color: AppColors.goldenYellow.inTheme(
+                                context,
+                                LightColors.goldText,
+                              ),
+                              backgroundColor: Colors.white12.inTheme(
+                                context,
+                                LightColors.border,
+                              ),
                             ),
                           ),
                           SizedBox(height: 16 * scale),
                           AppText(
                             'Loading...',
-                            style: AppFonts.subTitle.copyWith(
-                              fontSize: 16 * scale,
-                            ),
+                            style: AppFonts.subTitle
+                                .inTheme(context, LightColors.secondaryText)
+                                .copyWith(fontSize: 16 * scale),
                           ),
                         ],
                       ),

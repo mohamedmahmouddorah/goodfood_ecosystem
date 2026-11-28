@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
+import 'package:goodfood_ecosystem/core/theme/app_theme.dart';
 import 'package:goodfood_ecosystem/features/chef/data/repositories/chef_orders_source.dart';
 import 'package:goodfood_ecosystem/features/chef/data/services/chef_identity_service.dart';
 import 'package:goodfood_ecosystem/features/chef/presentation/view/chef_view.dart';
@@ -319,6 +320,9 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             locale: Locale(language),
+            theme: AppTheme.light(
+              language == 'ar' ? 'NotoSansArabic' : 'Arimo',
+            ),
             supportedLocales: GoodFoodLocalizations.supportedLocales,
             localizationsDelegates: const [
               GoodFoodLocalizations.delegate,

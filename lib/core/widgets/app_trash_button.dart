@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:flutter/material.dart';
 
 import '../localization/goodfood_localizations.dart';
@@ -20,9 +21,9 @@ class AppTrashButton extends StatelessWidget {
       onPressed: onPressed,
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
       visualDensity: VisualDensity.standard,
-      icon: const Icon(
+      icon: Icon(
         Icons.delete_outline_rounded,
-        color: Color(0xFFEF4444),
+        color: const Color(0xFFEF4444).inTheme(context, LightColors.error),
         size: 24,
       ),
     ),

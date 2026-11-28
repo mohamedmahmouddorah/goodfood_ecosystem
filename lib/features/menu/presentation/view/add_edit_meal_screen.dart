@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'dart:async';
 
 import 'package:camera/camera.dart';
@@ -129,11 +130,14 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
 
   Widget _buildScaffold() {
     return Scaffold(
-      backgroundColor: MenuPalette.bg,
+      backgroundColor: MenuPalette.bg.inTheme(context, LightColors.background),
       appBar: AppBar(
         actions: const [LanguageToggle()],
-        backgroundColor: MenuPalette.bg,
-        foregroundColor: Colors.white,
+        backgroundColor: MenuPalette.bg.inTheme(
+          context,
+          LightColors.background,
+        ),
+        foregroundColor: Colors.white.inTheme(context, LightColors.text),
         title: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
@@ -167,8 +171,14 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                         onPressed: _isSaving ? null : _viewProducts,
                         icon: Icons.inventory_2_outlined,
                         variant: AppButtonVariant.outlined,
-                        foregroundColor: MenuPalette.gold,
-                        borderColor: MenuPalette.goldDark,
+                        foregroundColor: MenuPalette.gold.inTheme(
+                          context,
+                          LightColors.goldText,
+                        ),
+                        borderColor: MenuPalette.goldDark.inTheme(
+                          context,
+                          LightColors.gold,
+                        ),
                         minimumHeight: 46,
                         child: const FittedBox(
                           fit: BoxFit.scaleDown,
@@ -187,7 +197,10 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                           LengthLimitingTextInputFormatter(_maxMealNameLength),
                         ],
                         textCapitalization: TextCapitalization.words,
-                        style: _inputTextStyle,
+                        style: _inputTextStyle.inTheme(
+                          context,
+                          LightColors.text,
+                        ),
                         decoration: _decoration(
                           hint: 'e.g. Grilled Chicken',
                           compact: compact,
@@ -208,10 +221,19 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                       DropdownButtonFormField<MealCategory>(
                         initialValue: _category,
                         isExpanded: true,
-                        dropdownColor: MenuPalette.surface,
-                        style: _inputTextStyle,
+                        dropdownColor: MenuPalette.surface.inTheme(
+                          context,
+                          LightColors.surface,
+                        ),
+                        style: _inputTextStyle.inTheme(
+                          context,
+                          LightColors.text,
+                        ),
                         decoration: _decoration(compact: compact),
-                        iconEnabledColor: MenuPalette.muted,
+                        iconEnabledColor: MenuPalette.muted.inTheme(
+                          context,
+                          LightColors.secondaryText,
+                        ),
                         items: MealCategory.values
                             .map(
                               (category) => DropdownMenuItem(
@@ -244,7 +266,10 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                         minLines: 2,
                         maxLines: 4,
                         textCapitalization: TextCapitalization.sentences,
-                        style: _inputTextStyle,
+                        style: _inputTextStyle.inTheme(
+                          context,
+                          LightColors.text,
+                        ),
                         decoration: _decoration(
                           hint: 'Enter meal description...',
                           compact: compact,
@@ -271,7 +296,10 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                                 : oldValue;
                           }),
                         ],
-                        style: _inputTextStyle,
+                        style: _inputTextStyle.inTheme(
+                          context,
+                          LightColors.text,
+                        ),
                         decoration: _decoration(hint: '0.00', compact: compact),
                         validator: (value) {
                           final text = value?.trim() ?? '';
@@ -309,8 +337,14 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                                   ? null
                                   : () => Navigator.pop(context),
                               variant: AppButtonVariant.outlined,
-                              foregroundColor: MenuPalette.gold,
-                              borderColor: MenuPalette.goldDark,
+                              foregroundColor: MenuPalette.gold.inTheme(
+                                context,
+                                LightColors.goldText,
+                              ),
+                              borderColor: MenuPalette.goldDark.inTheme(
+                                context,
+                                LightColors.gold,
+                              ),
                               minimumHeight: 48,
                               child: const FittedBox(
                                 fit: BoxFit.scaleDown,
@@ -321,8 +355,14 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                               onPressed: _isSaving || _isUploadingImage
                                   ? null
                                   : _save,
-                              foregroundColor: Colors.black,
-                              backgroundColor: MenuPalette.gold,
+                              foregroundColor: Colors.black.inTheme(
+                                context,
+                                LightColors.onGold,
+                              ),
+                              backgroundColor: MenuPalette.gold.inTheme(
+                                context,
+                                LightColors.gold,
+                              ),
                               minimumHeight: 48,
                               isLoading: _isSaving,
                               child: FittedBox(
@@ -365,10 +405,12 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
 
   Widget _imageUrlCard({required bool compact}) {
     return Material(
-      color: MenuPalette.surface,
+      color: MenuPalette.surface.inTheme(context, LightColors.surface),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: MenuPalette.border),
+        side: BorderSide(
+          color: MenuPalette.border.inTheme(context, LightColors.border),
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -384,7 +426,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                 LengthLimitingTextInputFormatter(_maxImageUrlLength),
               ],
               keyboardType: TextInputType.url,
-              style: _inputTextStyle,
+              style: _inputTextStyle.inTheme(context, LightColors.text),
               onChanged: (value) {
                 _hasManualImageUrlEdit = true;
                 if (_localImagePath != null &&
@@ -402,11 +444,23 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                   ).copyWith(
                     prefixIcon: compact
                         ? null
-                        : const Icon(Icons.link, color: MenuPalette.muted),
+                        : Icon(
+                            Icons.link,
+                            color: MenuPalette.muted.inTheme(
+                              context,
+                              LightColors.secondaryText,
+                            ),
+                          ),
                     suffixIcon: IconButton(
                       tooltip: context.tr('Clear image URL'),
                       onPressed: () => setState(_imageUrlController.clear),
-                      icon: const Icon(Icons.close, color: MenuPalette.muted),
+                      icon: Icon(
+                        Icons.close,
+                        color: MenuPalette.muted.inTheme(
+                          context,
+                          LightColors.secondaryText,
+                        ),
+                      ),
                     ),
                   ),
               validator: _validateImageUrl,
@@ -418,8 +472,14 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                   : _pickAndUploadImage,
               icon: Icons.add_photo_alternate_outlined,
               variant: AppButtonVariant.outlined,
-              foregroundColor: MenuPalette.gold,
-              borderColor: MenuPalette.goldDark,
+              foregroundColor: MenuPalette.gold.inTheme(
+                context,
+                LightColors.goldText,
+              ),
+              borderColor: MenuPalette.goldDark.inTheme(
+                context,
+                LightColors.gold,
+              ),
               minimumHeight: compact ? 32 : 44,
               isLoading: _isUploadingImage,
               tooltip: compact ? 'Choose image' : null,
@@ -440,10 +500,15 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                 return SizedBox(
                   height: compact ? 64 : 104,
                   child: localImagePath == null && imageUrl.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: AppText(
                             'Image preview will appear here',
-                            style: TextStyle(color: MenuPalette.muted),
+                            style: TextStyle(
+                              color: MenuPalette.muted.inTheme(
+                                context,
+                                LightColors.secondaryText,
+                              ),
+                            ),
                           ),
                         )
                       : MealImage(
@@ -482,31 +547,41 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   Future<void> _pickAndUploadImage() async {
     final source = await showModalBottomSheet<_MealImageSource>(
       context: context,
-      backgroundColor: MenuPalette.surface,
+      backgroundColor: MenuPalette.surface.inTheme(
+        context,
+        LightColors.surface,
+      ),
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (_supportsCamera)
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.camera_alt_outlined,
-                  color: MenuPalette.gold,
+                  color: MenuPalette.gold.inTheme(
+                    context,
+                    LightColors.goldText,
+                  ),
                 ),
-                title: const Text(
+                title: Text(
                   'Take a photo',
-                  style: TextStyle(color: Colors.white),
+                  style: TextStyle(
+                    color: Colors.white.inTheme(context, LightColors.text),
+                  ),
                 ),
                 onTap: () => Navigator.pop(context, _MealImageSource.camera),
               ),
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.photo_library_outlined,
-                color: MenuPalette.gold,
+                color: MenuPalette.gold.inTheme(context, LightColors.goldText),
               ),
-              title: const Text(
+              title: Text(
                 'Choose from device',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(
+                  color: Colors.white.inTheme(context, LightColors.text),
+                ),
               ),
               onTap: () => Navigator.pop(context, _MealImageSource.device),
             ),
@@ -658,7 +733,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   Widget _availabilityOption({required String label, required bool value}) {
     final selected = _isAvailable == value;
     return Material(
-      color: MenuPalette.surface,
+      color: MenuPalette.surface.inTheme(context, LightColors.surface),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -669,7 +744,9 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: selected ? MenuPalette.goldDark : MenuPalette.border,
+              color: selected
+                  ? MenuPalette.goldDark.inTheme(context, LightColors.gold)
+                  : MenuPalette.border.inTheme(context, LightColors.border),
             ),
           ),
           child: Row(
@@ -677,7 +754,12 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
               Icon(
                 selected ? Icons.radio_button_checked : Icons.radio_button_off,
                 size: 18,
-                color: selected ? MenuPalette.success : MenuPalette.muted,
+                color: selected
+                    ? MenuPalette.success.inTheme(context, LightColors.success)
+                    : MenuPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
               ),
               const SizedBox(width: 7),
               Expanded(
@@ -685,7 +767,12 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: MenuPalette.muted),
+                  style: TextStyle(
+                    color: MenuPalette.muted.inTheme(
+                      context,
+                      LightColors.secondaryText,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -699,7 +786,10 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     padding: const EdgeInsetsDirectional.only(start: 2, bottom: 5),
     child: AppText(
       text,
-      style: const TextStyle(color: Colors.white, fontSize: 14),
+      style: TextStyle(
+        color: Colors.white.inTheme(context, LightColors.text),
+        fontSize: 14,
+      ),
     ),
   );
 
@@ -708,32 +798,44 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   InputDecoration _decoration({String? hint, bool compact = false}) =>
       InputDecoration(
         hintText: hint == null ? null : context.tr(hint),
-        hintStyle: const TextStyle(color: MenuPalette.muted),
+        hintStyle: TextStyle(
+          color: MenuPalette.muted.inTheme(context, LightColors.secondaryText),
+        ),
         filled: true,
-        fillColor: MenuPalette.surface,
+        fillColor: MenuPalette.surface.inTheme(context, LightColors.surface),
         contentPadding: EdgeInsets.symmetric(
           horizontal: compact ? 8 : 14,
           vertical: 13,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: MenuPalette.border),
+          borderSide: BorderSide(
+            color: MenuPalette.border.inTheme(context, LightColors.border),
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: MenuPalette.border),
+          borderSide: BorderSide(
+            color: MenuPalette.border.inTheme(context, LightColors.border),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: MenuPalette.gold),
+          borderSide: BorderSide(
+            color: MenuPalette.gold.inTheme(context, LightColors.goldText),
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.redAccent),
+          borderSide: BorderSide(
+            color: Colors.redAccent.inTheme(context, LightColors.error),
+          ),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.redAccent),
+          borderSide: BorderSide(
+            color: Colors.redAccent.inTheme(context, LightColors.error),
+          ),
         ),
       );
 
@@ -1023,10 +1125,10 @@ class _WindowsCameraScreenState extends State<_WindowsCameraScreen> {
     final isReady = controller?.value.isInitialized ?? false;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: Colors.black.inTheme(context, LightColors.onGold),
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
+        backgroundColor: Colors.black.inTheme(context, LightColors.onGold),
+        foregroundColor: Colors.white.inTheme(context, LightColors.text),
         title: const Text('Take a photo'),
       ),
       body: SafeArea(
@@ -1054,8 +1156,11 @@ class _WindowsCameraScreenState extends State<_WindowsCameraScreen> {
                                       ? 'Camera permission is disabled. Allow camera access for desktop apps in Windows settings.'
                                       : 'Camera unavailable:\n$_errorMessage',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: Colors.white.inTheme(
+                                      context,
+                                      LightColors.text,
+                                    ),
                                     fontSize: 13,
                                   ),
                                 ),
@@ -1131,12 +1236,15 @@ class _WindowsCameraScreenState extends State<_WindowsCameraScreen> {
                                     ? _takePhoto
                                     : null,
                                 icon: _isTakingPhoto
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         width: 20,
                                         height: 20,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: Colors.black,
+                                          color: Colors.black.inTheme(
+                                            context,
+                                            LightColors.onGold,
+                                          ),
                                         ),
                                       )
                                     : const Icon(Icons.camera_alt),
@@ -1167,12 +1275,15 @@ class _WindowsCameraScreenState extends State<_WindowsCameraScreen> {
                                   ? _takePhoto
                                   : null,
                               icon: _isTakingPhoto
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 20,
                                       height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.black,
+                                        color: Colors.black.inTheme(
+                                          context,
+                                          LightColors.onGold,
+                                        ),
                                       ),
                                     )
                                   : const Icon(Icons.camera_alt),

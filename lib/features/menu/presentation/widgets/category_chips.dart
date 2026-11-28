@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -22,7 +23,10 @@ class CategoryChips extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final children = [for (final category in _items) _chip(category, large: constraints.maxWidth >= 800)];
+        final children = [
+          for (final category in _items)
+            _chip(context, category, large: constraints.maxWidth >= 800),
+        ];
         if (constraints.maxWidth >= 600) {
           return SizedBox(
             height: constraints.maxWidth >= 800 ? 52 : 40,
@@ -53,7 +57,11 @@ class CategoryChips extends StatelessWidget {
     );
   }
 
-  Widget _chip(MealCategory? category, {bool large = false}) {
+  Widget _chip(
+    BuildContext context,
+    MealCategory? category, {
+    bool large = false,
+  }) {
     final isSelected = category == selected;
     return Semantics(
       selected: isSelected,
@@ -61,19 +69,31 @@ class CategoryChips extends StatelessWidget {
       child: GestureDetector(
         onTap: () => onSelected(category),
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: large ? 20 : 14, vertical: large ? 4 : 0),
+          padding: EdgeInsets.symmetric(
+            horizontal: large ? 20 : 14,
+            vertical: large ? 4 : 0,
+          ),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isSelected ? MenuPalette.gold : MenuPalette.surface,
+            color: isSelected
+                ? MenuPalette.gold.inTheme(context, LightColors.gold)
+                : MenuPalette.surface.inTheme(context, LightColors.surface),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected ? MenuPalette.gold : MenuPalette.border,
+              color: isSelected
+                  ? MenuPalette.gold.inTheme(context, LightColors.gold)
+                  : MenuPalette.border.inTheme(context, LightColors.border),
             ),
           ),
           child: AppText(
             category?.label ?? 'All',
             style: TextStyle(
-              color: isSelected ? Colors.black : MenuPalette.muted,
+              color: isSelected
+                  ? Colors.black.inTheme(context, LightColors.onGold)
+                  : MenuPalette.muted.inTheme(
+                      context,
+                      LightColors.secondaryText,
+                    ),
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
               fontSize: large ? 16 : 13,
             ),

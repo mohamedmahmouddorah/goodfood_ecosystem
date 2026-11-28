@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -38,15 +39,29 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
             ..showSnackBar(
               SnackBar(
                 behavior: SnackBarBehavior.floating,
-                backgroundColor: const Color(0xFF26352D),
+                backgroundColor: const Color(
+                  0xFF26352D,
+                ).inTheme(context, LightColors.secondarySurface),
                 content: Row(
                   children: [
-                    const Icon(Icons.check_circle_outline, color: Color(0xFF9FE0B5)),
+                    Icon(
+                      Icons.check_circle_outline,
+                      color: const Color(
+                        0xFF9FE0B5,
+                      ).inTheme(context, LightColors.success),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        context.tr('If an account exists for this email, a reset link will be sent.'),
-                        style: const TextStyle(color: Colors.white),
+                        context.tr(
+                          'If an account exists for this email, a reset link will be sent.',
+                        ),
+                        style: TextStyle(
+                          color: Colors.white.inTheme(
+                            context,
+                            LightColors.text,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -60,15 +75,29 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
             ..showSnackBar(
               SnackBar(
                 behavior: SnackBarBehavior.floating,
-                backgroundColor: const Color(0xFF49302D),
+                backgroundColor: const Color(
+                  0xFF49302D,
+                ).inTheme(context, LightColors.secondarySurface),
                 content: Row(
                   children: [
-                    const Icon(Icons.info_outline, color: Color(0xFFFFC4B8)),
+                    Icon(
+                      Icons.info_outline,
+                      color: const Color(
+                        0xFFFFC4B8,
+                      ).inTheme(context, LightColors.error),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        context.tr('We could not process your request. Check your connection and try again.'),
-                        style: const TextStyle(color: Colors.white),
+                        context.tr(
+                          'We could not process your request. Check your connection and try again.',
+                        ),
+                        style: TextStyle(
+                          color: Colors.white.inTheme(
+                            context,
+                            LightColors.text,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -85,10 +114,15 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final horizontalPadding = constraints.maxWidth < 400 ? 20.0 : 32.0;
+              final horizontalPadding = constraints.maxWidth < 400
+                  ? 20.0
+                  : 32.0;
               return Center(
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 32),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: horizontalPadding,
+                    vertical: 32,
+                  ),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 480),
                     child: Form(
@@ -97,18 +131,31 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Icon(Icons.lock_reset, size: 64, color: AppColors.goldDark),
+                          Icon(
+                            Icons.lock_reset,
+                            size: 64,
+                            color: AppColors.goldDark.inTheme(
+                              context,
+                              LightColors.goldText,
+                            ),
+                          ),
                           const SizedBox(height: 24),
                           Text(
                             context.tr('Reset your password'),
                             textAlign: TextAlign.center,
-                            style: AppFonts.mainTitle.copyWith(fontSize: 26),
+                            style: AppFonts.mainTitle
+                                .inTheme(context, LightColors.text)
+                                .copyWith(fontSize: 26),
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            context.tr('Enter the email address associated with your account. We will send you a password reset link.'),
+                            context.tr(
+                              'Enter the email address associated with your account. We will send you a password reset link.',
+                            ),
                             textAlign: TextAlign.center,
-                            style: AppFonts.subTitle.copyWith(fontSize: 15),
+                            style: AppFonts.subTitle
+                                .inTheme(context, LightColors.secondaryText)
+                                .copyWith(fontSize: 15),
                           ),
                           const SizedBox(height: 32),
                           TextFormField(
@@ -122,14 +169,24 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
                               hintText: context.tr('Email'),
                               prefixIcon: const Icon(Icons.email_outlined),
                               filled: true,
-                              fillColor: AppColors.cardBackground,
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              fillColor: AppColors.cardBackground.inTheme(
+                                context,
+                                LightColors.surface,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             validator: (value) {
                               final email = value?.trim() ?? '';
-                              if (email.isEmpty) return context.tr('Email is required.');
-                              if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
-                                return context.tr('Please enter a valid email address.');
+                              if (email.isEmpty)
+                                return context.tr('Email is required.');
+                              if (!RegExp(
+                                r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                              ).hasMatch(email)) {
+                                return context.tr(
+                                  'Please enter a valid email address.',
+                                );
                               }
                               return null;
                             },
@@ -138,25 +195,39 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
                           const SizedBox(height: 24),
                           BlocBuilder<AuthCubit, AuthState>(
                             builder: (context, state) {
-                              final loading = state is AuthForgotPasswordLoadingState;
+                              final loading =
+                                  state is AuthForgotPasswordLoadingState;
                               return SizedBox(
                                 height: 54,
                                 child: ElevatedButton(
                                   onPressed: loading ? null : _submit,
-                                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.goldDark),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.goldDark.inTheme(
+                                      context,
+                                      LightColors.gold,
+                                    ),
+                                  ),
                                   child: loading
-                                      ? const SizedBox(
+                                      ? SizedBox(
                                           width: 22,
                                           height: 22,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2,
-                                            color: Color(0xff3B2414),
+                                            color: const Color(0xff3B2414)
+                                                .inTheme(
+                                                  context,
+                                                  LightColors.onGold,
+                                                ),
                                           ),
                                         )
                                       : Text(
                                           context.tr('Send reset link'),
-                                          style: const TextStyle(
-                                            color: Color(0xff3B2414),
+                                          style: TextStyle(
+                                            color: const Color(0xff3B2414)
+                                                .inTheme(
+                                                  context,
+                                                  LightColors.onGold,
+                                                ),
                                             fontSize: 18,
                                             fontWeight: FontWeight.bold,
                                           ),
@@ -180,6 +251,8 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    context.read<AuthCubit>().sendPasswordResetEmail(_emailController.text.trim());
+    context.read<AuthCubit>().sendPasswordResetEmail(
+      _emailController.text.trim(),
+    );
   }
 }

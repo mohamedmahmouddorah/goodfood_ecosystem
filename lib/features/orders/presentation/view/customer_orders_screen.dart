@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/firebase/firebase_environment.dart';
@@ -129,7 +130,10 @@ class _OrdersViewState extends State<_OrdersView> {
     try {
       final canceled = await showModalBottomSheet<bool>(
         context: context,
-        backgroundColor: OrdersPalette.surface,
+        backgroundColor: OrdersPalette.surface.inTheme(
+          context,
+          LightColors.surface,
+        ),
         showDragHandle: false,
         useSafeArea: true,
         isScrollControlled: true,
@@ -187,160 +191,206 @@ class _OrdersViewState extends State<_OrdersView> {
         }
       },
       child: Scaffold(
-      backgroundColor: OrdersPalette.background,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              OrdersPalette.headerGlow,
-              Color(0xFF18150F),
-              OrdersPalette.background,
-            ],
-            stops: [0, .45, 1],
-          ),
+        backgroundColor: OrdersPalette.background.inTheme(
+          context,
+          LightColors.background,
         ),
-        child: SafeArea(
-          child: Row(
-            textDirection: Directionality.of(context),
-            children: [
-              if (wide)
-                AppNavigationRail(
-                  items: navigationItems,
-                  selectedIndex: 2,
-                  onDestinationSelected: navigate,
-                  backgroundColor: OrdersPalette.background,
-                  indicatorColor: OrdersPalette.surface,
-                  selectedColor: OrdersPalette.gold,
-                  unselectedColor: OrdersPalette.muted,
-                  width: 260,
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                OrdersPalette.headerGlow.inTheme(
+                  context,
+                  LightColors.secondarySurface,
                 ),
-              Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1100),
-                    child: StreamBuilder<String?>(
-                      stream: _customerIds,
-                      builder: (context, identity) =>
-                          BlocBuilder<OrdersCubit, OrdersState>(
-                            builder: (context, state) {
-                              final orders = state is OrdersLoadedState
-                                  ? state.visibleOrders
-                                  : <OrderModel>[];
-                              return Column(
-                                children: [
-                                  Expanded(
-                                    child: ListView.builder(
-                                      padding: EdgeInsets.all(wide ? 32 : 20),
-                                      itemCount:
-                                          1 +
-                                          (orders.isEmpty ? 1 : orders.length),
-                                      itemBuilder: (context, index) {
-                                        if (index == 0) {
-                                          return _header(context, state);
-                                        }
-                                        if (state is OrdersInitialState ||
-                                            state is OrdersLoadingState) {
-                                          return const Padding(
-                                            padding: EdgeInsets.all(48),
-                                            child: Center(
-                                              child: CircularProgressIndicator(
-                                                color: AppColors.primaryGold,
-                                                semanticsLabel:
-                                                    'Loading orders',
+                const Color(
+                  0xFF18150F,
+                ).inTheme(context, LightColors.background),
+                OrdersPalette.background.inTheme(
+                  context,
+                  LightColors.background,
+                ),
+              ],
+              stops: [0, .45, 1],
+            ),
+          ),
+          child: SafeArea(
+            child: Row(
+              textDirection: Directionality.of(context),
+              children: [
+                if (wide)
+                  AppNavigationRail(
+                    items: navigationItems,
+                    selectedIndex: 2,
+                    onDestinationSelected: navigate,
+                    backgroundColor: OrdersPalette.background.inTheme(
+                      context,
+                      LightColors.background,
+                    ),
+                    indicatorColor: OrdersPalette.surface.inTheme(
+                      context,
+                      LightColors.surface,
+                    ),
+                    selectedColor: OrdersPalette.gold.inTheme(
+                      context,
+                      LightColors.goldText,
+                    ),
+                    unselectedColor: OrdersPalette.muted.inTheme(
+                      context,
+                      LightColors.secondaryText,
+                    ),
+                    width: 260,
+                  ),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1100),
+                      child: StreamBuilder<String?>(
+                        stream: _customerIds,
+                        builder: (context, identity) =>
+                            BlocBuilder<OrdersCubit, OrdersState>(
+                              builder: (context, state) {
+                                final orders = state is OrdersLoadedState
+                                    ? state.visibleOrders
+                                    : <OrderModel>[];
+                                return Column(
+                                  children: [
+                                    Expanded(
+                                      child: ListView.builder(
+                                        padding: EdgeInsets.all(wide ? 32 : 20),
+                                        itemCount:
+                                            1 +
+                                            (orders.isEmpty
+                                                ? 1
+                                                : orders.length),
+                                        itemBuilder: (context, index) {
+                                          if (index == 0) {
+                                            return _header(context, state);
+                                          }
+                                          if (state is OrdersInitialState ||
+                                              state is OrdersLoadingState) {
+                                            return Padding(
+                                              padding: EdgeInsets.all(48),
+                                              child: Center(
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      color: AppColors
+                                                          .primaryGold
+                                                          .inTheme(
+                                                            context,
+                                                            LightColors
+                                                                .goldText,
+                                                          ),
+                                                      semanticsLabel:
+                                                          'Loading orders',
+                                                    ),
                                               ),
+                                            );
+                                          }
+                                          if (state is OrdersErrorState) {
+                                            return _OrdersMessage(
+                                              icon: Icons.cloud_off_outlined,
+                                              title: 'Unable to load orders',
+                                              message: state.message,
+                                              action: OutlinedButton.icon(
+                                                onPressed: context
+                                                    .read<OrdersCubit>()
+                                                    .load,
+                                                icon: const Icon(Icons.refresh),
+                                                label: const AppText(
+                                                  'Try again',
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                          if (orders.isEmpty) {
+                                            return _OrdersMessage(
+                                              icon:
+                                                  state.tab == OrdersTab.active
+                                                  ? Icons.receipt_long_outlined
+                                                  : Icons.history,
+                                              title:
+                                                  state.tab == OrdersTab.active
+                                                  ? 'No active orders'
+                                                  : 'No order history yet',
+                                              message:
+                                                  state.tab == OrdersTab.active
+                                                  ? 'Your current orders will appear here.'
+                                                  : 'Delivered and cancelled orders will appear here.',
+                                            );
+                                          }
+                                          final order = orders[index - 1];
+                                          return Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: 16,
                                             ),
-                                          );
-                                        }
-                                        if (state is OrdersErrorState) {
-                                          return _OrdersMessage(
-                                            icon: Icons.cloud_off_outlined,
-                                            title: 'Unable to load orders',
-                                            message: state.message,
-                                            action: OutlinedButton.icon(
-                                              onPressed: context
-                                                  .read<OrdersCubit>()
-                                                  .load,
-                                              icon: const Icon(Icons.refresh),
-                                              label: const AppText('Try again'),
-                                            ),
-                                          );
-                                        }
-                                        if (orders.isEmpty) {
-                                          return _OrdersMessage(
-                                            icon: state.tab == OrdersTab.active
-                                                ? Icons.receipt_long_outlined
-                                                : Icons.history,
-                                            title: state.tab == OrdersTab.active
-                                                ? 'No active orders'
-                                                : 'No order history yet',
-                                            message:
-                                                state.tab == OrdersTab.active
-                                                ? 'Your current orders will appear here.'
-                                                : 'Delivered and cancelled orders will appear here.',
-                                          );
-                                        }
-                                        final order = orders[index - 1];
-                                        return Padding(
-                                          padding: const EdgeInsets.only(
-                                            bottom: 16,
-                                          ),
-                                          child: OrderCard(
-                                            order: order,
-                                            onTap: widget.onOrderTap == null
-                                                ? null
-                                                : () =>
-                                                      widget.onOrderTap!(order),
-                                            onCancel:
-                                                _customerIds != null &&
-                                                    widget.cancelOrder !=
-                                                        null &&
-                                                    identity.connectionState !=
-                                                        ConnectionState
-                                                            .waiting &&
-                                                    identity.data != null &&
-                                                    order.customerId ==
-                                                        identity.data &&
-                                                    order.status ==
-                                                        OrderStatus.pending &&
-                                                    order.isUnassigned &&
-                                                    !_submitted.contains(
-                                                      order.docId,
+                                            child: OrderCard(
+                                              order: order,
+                                              onTap: widget.onOrderTap == null
+                                                  ? null
+                                                  : () => widget.onOrderTap!(
+                                                      order,
+                                                    ),
+                                              onCancel:
+                                                  _customerIds != null &&
+                                                      widget.cancelOrder !=
+                                                          null &&
+                                                      identity.connectionState !=
+                                                          ConnectionState
+                                                              .waiting &&
+                                                      identity.data != null &&
+                                                      order.customerId ==
+                                                          identity.data &&
+                                                      order.status ==
+                                                          OrderStatus.pending &&
+                                                      order.isUnassigned &&
+                                                      !_submitted.contains(
+                                                        order.docId,
+                                                      )
+                                                  ? () => _confirmCancellation(
+                                                      order,
                                                     )
-                                                ? () => _confirmCancellation(
-                                                    order,
-                                                  )
-                                                : null,
-                                          ),
-                                        );
-                                      },
+                                                  : null,
+                                            ),
+                                          );
+                                        },
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
+                                  ],
+                                );
+                              },
+                            ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-      bottomNavigationBar: wide
-          ? null
-          : AppBottomNavigationBar(
-              items: navigationItems,
-              selectedIndex: 2,
-              onDestinationSelected: navigate,
-              backgroundColor: OrdersPalette.background,
-              indicatorColor: OrdersPalette.surface,
-              selectedColor: OrdersPalette.gold,
-              height: 64,
-              maxWidth: 1500,
-            ),
+        bottomNavigationBar: wide
+            ? null
+            : AppBottomNavigationBar(
+                items: navigationItems,
+                selectedIndex: 2,
+                onDestinationSelected: navigate,
+                backgroundColor: OrdersPalette.background.inTheme(
+                  context,
+                  LightColors.background,
+                ),
+                indicatorColor: OrdersPalette.surface.inTheme(
+                  context,
+                  LightColors.surface,
+                ),
+                selectedColor: OrdersPalette.gold.inTheme(
+                  context,
+                  LightColors.goldText,
+                ),
+                height: 64,
+                maxWidth: 1500,
+              ),
       ),
     );
   }
@@ -353,10 +403,15 @@ class _OrdersViewState extends State<_OrdersView> {
     }
     _checkingRatings = true;
     try {
-      final delivered = orders
-          .where((order) => order.status == OrderStatus.delivered && order.docId.isNotEmpty)
-          .toList()
-        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      final delivered =
+          orders
+              .where(
+                (order) =>
+                    order.status == OrderStatus.delivered &&
+                    order.docId.isNotEmpty,
+              )
+              .toList()
+            ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
       for (final order in delivered) {
         if (_handledRatingOrderIds.contains(order.docId)) continue;
         final existing = await FirebaseEnvironment.store
@@ -380,7 +435,11 @@ class _OrdersViewState extends State<_OrdersView> {
   }
 
   Future<void> _openNextRating() async {
-    if (!mounted || _ratingRouteOpen || _ratingQueue.isEmpty || widget.onRateOrder == null) return;
+    if (!mounted ||
+        _ratingRouteOpen ||
+        _ratingQueue.isEmpty ||
+        widget.onRateOrder == null)
+      return;
     _ratingRouteOpen = true;
     final order = _ratingQueue.removeAt(0);
     try {
@@ -400,10 +459,15 @@ class _OrdersViewState extends State<_OrdersView> {
           Row(
             children: [
               if (Navigator.of(context).canPop())
-                const BackButton(color: AppColors.textWhite),
+                BackButton(
+                  color: AppColors.textWhite.inTheme(context, LightColors.text),
+                ),
               Icon(
                 Icons.restaurant_rounded,
-                color: AppColors.primaryGold,
+                color: AppColors.primaryGold.inTheme(
+                  context,
+                  LightColors.goldText,
+                ),
                 size: MediaQuery.sizeOf(context).width >= 800 ? 38 : 28,
               ),
               const SizedBox(width: 10),
@@ -418,7 +482,10 @@ class _OrdersViewState extends State<_OrdersView> {
                         Text(
                           'GoodFood',
                           style: TextStyle(
-                            color: OrdersPalette.gold,
+                            color: OrdersPalette.gold.inTheme(
+                              context,
+                              LightColors.goldText,
+                            ),
                             fontSize: MediaQuery.sizeOf(context).width >= 800
                                 ? 34
                                 : 25,
@@ -429,7 +496,10 @@ class _OrdersViewState extends State<_OrdersView> {
                         AppText(
                           'RESTAURANT',
                           style: TextStyle(
-                            color: OrdersPalette.gold,
+                            color: OrdersPalette.gold.inTheme(
+                              context,
+                              LightColors.goldText,
+                            ),
                             fontSize: MediaQuery.sizeOf(context).width >= 800
                                 ? 13
                                 : 9,
@@ -457,7 +527,7 @@ class _OrdersViewState extends State<_OrdersView> {
           AppText(
             'Your orders',
             style: TextStyle(
-              color: AppColors.textWhite,
+              color: AppColors.textWhite.inTheme(context, LightColors.text),
               fontSize: MediaQuery.sizeOf(context).width >= 800 ? 42 : 32,
               fontWeight: FontWeight.w700,
             ),
@@ -466,7 +536,10 @@ class _OrdersViewState extends State<_OrdersView> {
           AppText(
             'Track and review your restaurant orders',
             style: TextStyle(
-              color: OrdersPalette.muted,
+              color: OrdersPalette.muted.inTheme(
+                context,
+                LightColors.secondaryText,
+              ),
               fontSize: MediaQuery.sizeOf(context).width >= 800 ? 18 : 14,
             ),
           ),
@@ -474,9 +547,16 @@ class _OrdersViewState extends State<_OrdersView> {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: const Color(0xFF111213),
+              color: const Color(
+                0xFF111213,
+              ).inTheme(context, LightColors.secondarySurface),
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: OrdersPalette.border),
+              border: Border.all(
+                color: OrdersPalette.border.inTheme(
+                  context,
+                  LightColors.border,
+                ),
+              ),
             ),
             child: Row(
               children: [
@@ -487,7 +567,10 @@ class _OrdersViewState extends State<_OrdersView> {
                       button: true,
                       child: Material(
                         color: state.tab == tab
-                            ? OrdersPalette.gold
+                            ? OrdersPalette.gold.inTheme(
+                                context,
+                                LightColors.gold,
+                              )
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(24),
                         child: InkWell(
@@ -509,8 +592,14 @@ class _OrdersViewState extends State<_OrdersView> {
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: state.tab == tab
-                                      ? Colors.black
-                                      : OrdersPalette.muted,
+                                      ? Colors.black.inTheme(
+                                          context,
+                                          LightColors.onGold,
+                                        )
+                                      : OrdersPalette.muted.inTheme(
+                                          context,
+                                          LightColors.secondaryText,
+                                        ),
                                 ),
                               ),
                             ),
@@ -547,13 +636,17 @@ class _OrdersMessage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 16),
       child: Column(
         children: [
-          Icon(icon, size: 48, color: AppColors.primaryGold),
+          Icon(
+            icon,
+            size: 48,
+            color: AppColors.primaryGold.inTheme(context, LightColors.goldText),
+          ),
           const SizedBox(height: 20),
           AppText(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.textWhite,
+            style: TextStyle(
+              color: AppColors.textWhite.inTheme(context, LightColors.text),
               fontSize: 20,
               fontWeight: FontWeight.w600,
             ),
@@ -562,7 +655,13 @@ class _OrdersMessage extends StatelessWidget {
           AppText(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textMuted, height: 1.5),
+            style: TextStyle(
+              color: AppColors.textMuted.inTheme(
+                context,
+                LightColors.secondaryText,
+              ),
+              height: 1.5,
+            ),
           ),
           if (action != null) ...[const SizedBox(height: 20), action!],
         ],
@@ -644,12 +743,17 @@ class _CancellationSheetState extends State<_CancellationSheet> {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.inactiveRed.withValues(alpha: 0.12),
+                      color: AppColors.inactiveRed
+                          .inTheme(context, LightColors.error)
+                          .withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.delete_outline_rounded,
-                      color: AppColors.inactiveRed,
+                      color: AppColors.inactiveRed.inTheme(
+                        context,
+                        LightColors.error,
+                      ),
                     ),
                   ),
                 ),
@@ -657,18 +761,31 @@ class _CancellationSheetState extends State<_CancellationSheet> {
                 AppText(
                   'Cancel Order?',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppColors.textWhite,
+                    color: AppColors.textWhite.inTheme(
+                      context,
+                      LightColors.text,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
-                const AppText(
+                AppText(
                   'Are you sure you want to cancel this order? This action cannot be undone.',
-                  style: TextStyle(color: OrdersPalette.muted),
+                  style: TextStyle(
+                    color: OrdersPalette.muted.inTheme(
+                      context,
+                      LightColors.secondaryText,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 AppText(
                   widget.orderTitle,
-                  style: const TextStyle(color: OrdersPalette.gold),
+                  style: TextStyle(
+                    color: OrdersPalette.gold.inTheme(
+                      context,
+                      LightColors.goldText,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -677,13 +794,33 @@ class _CancellationSheetState extends State<_CancellationSheet> {
                   minLines: 2,
                   maxLines: 3,
                   maxLength: 200,
-                  style: const TextStyle(color: AppColors.textWhite),
+                  style: TextStyle(
+                    color: AppColors.textWhite.inTheme(
+                      context,
+                      LightColors.text,
+                    ),
+                  ),
                   decoration: InputDecoration(
                     labelText: context.tr('Reason for cancellation (Optional)'),
                     hintText: context.tr('Tell us why you want to cancel...'),
-                    labelStyle: const TextStyle(color: OrdersPalette.muted),
-                    hintStyle: const TextStyle(color: OrdersPalette.muted),
-                    counterStyle: const TextStyle(color: OrdersPalette.muted),
+                    labelStyle: TextStyle(
+                      color: OrdersPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
+                    ),
+                    hintStyle: TextStyle(
+                      color: OrdersPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
+                    ),
+                    counterStyle: TextStyle(
+                      color: OrdersPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -696,8 +833,16 @@ class _CancellationSheetState extends State<_CancellationSheet> {
                 const SizedBox(height: 16),
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textWhite,
-                    side: const BorderSide(color: OrdersPalette.muted),
+                    foregroundColor: AppColors.textWhite.inTheme(
+                      context,
+                      LightColors.text,
+                    ),
+                    side: BorderSide(
+                      color: OrdersPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
+                    ),
                     minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: _busy ? null : () => Navigator.pop(context),
@@ -706,7 +851,10 @@ class _CancellationSheetState extends State<_CancellationSheet> {
                 const SizedBox(height: 8),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.inactiveRed,
+                    backgroundColor: AppColors.inactiveRed.inTheme(
+                      context,
+                      LightColors.error,
+                    ),
                     foregroundColor: AppColors.textWhite,
                     minimumSize: const Size.fromHeight(48),
                   ),

@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
+import 'package:goodfood_ecosystem/core/theme/app_theme.dart';
 import 'package:goodfood_ecosystem/features/admin/data/admin_repository.dart';
 import 'package:goodfood_ecosystem/features/admin/presentation/view/admin_view.dart';
 import 'package:goodfood_ecosystem/features/chef_management/presentation/view/chef_management_screen.dart';
@@ -83,6 +84,7 @@ Future<void> _mount(
   _AdminSource source, {
   String language = 'en',
   Size size = const Size(1200, 1000),
+  bool light = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -92,6 +94,7 @@ Future<void> _mount(
   await tester.pumpWidget(
     MaterialApp(
       locale: Locale(language),
+      theme: light ? AppTheme.light('NotoSansArabic') : null,
       supportedLocales: GoodFoodLocalizations.supportedLocales,
       localizationsDelegates: const [
         GoodFoodLocalizations.delegate,
@@ -233,7 +236,13 @@ void main() {
     'Arabic on a narrow phone handles a Firestore permission error and retry',
     (tester) async {
       final source = _AdminSource();
-      await _mount(tester, source, language: 'ar', size: const Size(320, 740));
+      await _mount(
+        tester,
+        source,
+        language: 'ar',
+        size: const Size(320, 740),
+        light: true,
+      );
       await _authorize(tester, source);
       source.orders.addError(
         FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'),

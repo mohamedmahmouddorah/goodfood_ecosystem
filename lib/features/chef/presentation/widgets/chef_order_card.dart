@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/goodfood_localizations.dart';
@@ -36,11 +37,13 @@ class ChefOrderCard extends StatelessWidget {
         ? id
         : '#$id';
     return Material(
-      color: OrdersPalette.surface,
+      color: OrdersPalette.surface.inTheme(context, LightColors.surface),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: OrdersPalette.border),
+        side: BorderSide(
+          color: OrdersPalette.border.inTheme(context, LightColors.border),
+        ),
       ),
       child: InkWell(
         onTap: onTap,
@@ -56,8 +59,8 @@ class ChefOrderCard extends StatelessWidget {
                 children: [
                   Text(
                     displayId,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: Colors.white.inTheme(context, LightColors.text),
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                     ),
@@ -72,13 +75,21 @@ class ChefOrderCard extends StatelessWidget {
                 children: [
                   AppText(
                     'Table ${order.tableNo}',
-                    style: const TextStyle(color: OrdersPalette.muted),
+                    style: TextStyle(
+                      color: OrdersPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
+                    ),
                   ),
                   Text(
                     '${localizations.formatMediumDate(created)} · '
                     '${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(created))}',
-                    style: const TextStyle(
-                      color: OrdersPalette.muted,
+                    style: TextStyle(
+                      color: OrdersPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
                       fontSize: 12,
                     ),
                   ),
@@ -89,23 +100,35 @@ class ChefOrderCard extends StatelessWidget {
                 Wrap(
                   spacing: 6,
                   children: [
-                    const AppText(
+                    AppText(
                       'Assigned chef',
                       style: TextStyle(
-                        color: AppColors.goldLight,
+                        color: AppColors.goldLight.inTheme(
+                          context,
+                          LightColors.goldText,
+                        ),
                         fontSize: 12,
                       ),
                     ),
                     Text(
                       assignedChefName!,
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                      style: TextStyle(
+                        color: Colors.white.inTheme(context, LightColors.text),
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
               ],
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
-                child: Divider(height: 1, color: OrdersPalette.border),
+                child: Divider(
+                  height: 1,
+                  color: OrdersPalette.border.inTheme(
+                    context,
+                    LightColors.border,
+                  ),
+                ),
               ),
               if (!historySummary)
                 for (final item in order.meals)
@@ -117,8 +140,11 @@ class ChefOrderCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             item.mealName,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: Colors.white.inTheme(
+                                context,
+                                LightColors.text,
+                              ),
                               fontSize: 15,
                             ),
                           ),
@@ -126,8 +152,11 @@ class ChefOrderCard extends StatelessWidget {
                         const SizedBox(width: 12),
                         Text(
                           '×${item.quantity}',
-                          style: const TextStyle(
-                            color: AppColors.goldLight,
+                          style: TextStyle(
+                            color: AppColors.goldLight.inTheme(
+                              context,
+                              LightColors.goldText,
+                            ),
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -143,22 +172,36 @@ class ChefOrderCard extends StatelessWidget {
                 children: [
                   AppText(
                     '$count ${count == 1 ? 'item' : 'items'}',
-                    style: const TextStyle(color: OrdersPalette.muted),
+                    style: TextStyle(
+                      color: OrdersPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
+                    ),
                   ),
                   if (historySummary)
                     Icon(
                       Directionality.of(context) == TextDirection.rtl
                           ? Icons.chevron_left_rounded
                           : Icons.chevron_right_rounded,
-                      color: OrdersPalette.muted,
+                      color: OrdersPalette.muted.inTheme(
+                        context,
+                        LightColors.secondaryText,
+                      ),
                       size: 20,
                     )
                   else if (onAccept != null || onReady != null)
                     FilledButton(
                       onPressed: busy ? null : onAccept ?? onReady,
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primaryGold,
-                        foregroundColor: Colors.black,
+                        backgroundColor: AppColors.primaryGold.inTheme(
+                          context,
+                          LightColors.gold,
+                        ),
+                        foregroundColor: Colors.black.inTheme(
+                          context,
+                          LightColors.onGold,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
