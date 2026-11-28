@@ -37,18 +37,17 @@ class ImgBbMealImageStorageService implements MealImageStorageService {
     String? apiKey,
     Uri? endpoint,
     http.Client? client,
-  })  : _apiKey = apiKey ?? _resolveApiKey(),
-        _endpoint = endpoint ?? Uri.https('api.imgbb.com', '/1/upload'),
-        _client = client ?? http.Client(),
-        _ownsClient = client == null;
+  }) : _apiKey = apiKey ?? _resolveApiKey(),
+       _endpoint = endpoint ?? Uri.https('api.imgbb.com', '/1/upload'),
+       _client = client ?? http.Client(),
+       _ownsClient = client == null;
 
   static const maxImageSize = 5 * 1024 * 1024;
-  static const uploadTimeout = Duration(seconds: 10); // تقليل الـ Timeout لسرعة الاستجابة في الأوفلاين
+  static const uploadTimeout = Duration(
+    seconds: 10,
+  ); // تقليل الـ Timeout لسرعة الاستجابة في الأوفلاين
 
-  static const _configuredApiKey = String.fromEnvironment(
-    'IMGBB_API_KEY',
-    defaultValue: '9b770d5cddd9e2ca343330a61f11437c',
-  );
+  static const _configuredApiKey = String.fromEnvironment('IMGBB_API_KEY');
   static const _allowedExtensions = {'jpg', 'jpeg', 'png', 'webp'};
 
   final String _apiKey;
@@ -57,7 +56,9 @@ class ImgBbMealImageStorageService implements MealImageStorageService {
   final bool _ownsClient;
 
   static String _resolveApiKey() {
-    final fromDotEnv = dotenv.env['IMGBB_API_KEY'];
+    final fromDotEnv = dotenv.isInitialized
+        ? dotenv.env['IMGBB_API_KEY']
+        : null;
     if (fromDotEnv != null && fromDotEnv.isNotEmpty) {
       return fromDotEnv;
     }
@@ -110,11 +111,7 @@ class ImgBbMealImageStorageService implements MealImageStorageService {
     final name = fileName ?? _fileNameFromPath(localPath);
 
     return upload(
-      PickedMealImage(
-        bytes: bytes,
-        extension: ext,
-        fileName: name,
-      ),
+      PickedMealImage(bytes: bytes, extension: ext, fileName: name),
     );
   }
 
@@ -179,9 +176,9 @@ class ImgBbMealImageStorageService implements MealImageStorageService {
           );
 
         final response = await _client.send(request).timeout(uploadTimeout);
-        final responseBody = await response.stream
-            .bytesToString()
-            .timeout(uploadTimeout);
+        final responseBody = await response.stream.bytesToString().timeout(
+          uploadTimeout,
+        );
         final decoded = _decodeResponse(responseBody);
 
         if (response.statusCode >= 200 &&
@@ -203,7 +200,8 @@ class ImgBbMealImageStorageService implements MealImageStorageService {
           );
         }
 
-        final errorMsg = _errorMessage(decoded) ??
+        final errorMsg =
+            _errorMessage(decoded) ??
             'Image upload failed with status ${response.statusCode}.';
 
         if (response.statusCode == 400 &&
@@ -218,7 +216,9 @@ class ImgBbMealImageStorageService implements MealImageStorageService {
         if (e is ImgBbUploadException) rethrow;
 
         // تنظيف وحجب أي تسريب للـ API Key أو تفاصيل الـ Socket
-        if (e is SocketException || e is http.ClientException || e.toString().contains('SocketException')) {
+        if (e is SocketException ||
+            e is http.ClientException ||
+            e.toString().contains('SocketException')) {
           throw const ImgBbUploadException(
             'No internet connection. Image saved locally and will upload automatically when online.',
           );

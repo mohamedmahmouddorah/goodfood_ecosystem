@@ -25,6 +25,22 @@ import 'package:goodfood_ecosystem/features/menu/presentation/view_model/menu_st
 import 'package:goodfood_ecosystem/features/menu/presentation/widgets/meal_image.dart';
 
 void main() {
+  test('image upload without configuration reports a setup error', () async {
+    final client = MockClient((_) async => fail('Unexpected upload request'));
+    addTearDown(client.close);
+    final service = ImgBbMealImageStorageService(client: client);
+    await expectLater(
+      service.upload(
+        PickedMealImage(
+          bytes: Uint8List.fromList([1]),
+          extension: 'jpg',
+          fileName: 'meal.jpg',
+        ),
+      ),
+      throwsA(isA<ImgBbUploadException>()),
+    );
+  });
+
   test(
     'image upload sends multipart data and the supplied ImgBB key',
     () async {
