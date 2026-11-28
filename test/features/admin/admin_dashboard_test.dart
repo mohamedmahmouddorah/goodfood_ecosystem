@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -95,7 +97,13 @@ Future<void> _mount(
         GoodFoodLocalizations.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
-      home: AdminView(menu: MenuRepository(_MenuService()), repository: source),
+      home: RepositoryProvider<FirebaseFirestore>.value(
+        value: FakeFirebaseFirestore(),
+        child: AdminView(
+          menu: MenuRepository(_MenuService()),
+          repository: source,
+        ),
+      ),
     ),
   );
 }
@@ -254,7 +262,9 @@ void main() {
       if (ex != null) {
         for (final ro in tester.allRenderObjects.whereType<RenderFlex>()) {
           // ignore: avoid_print
-          print('RENDERFLEX: ${ro.toStringShort()} | size: ${ro.hasSize ? ro.size : 'no size'} | creator: ${ro.debugCreator}');
+          print(
+            'RENDERFLEX: ${ro.toStringShort()} | size: ${ro.hasSize ? ro.size : 'no size'} | creator: ${ro.debugCreator}',
+          );
         }
       }
       expect(ex, isNull);

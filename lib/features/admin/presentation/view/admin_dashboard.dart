@@ -35,9 +35,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       case 1:
         Navigator.of(context)
             .push(
-              MaterialPageRoute<void>(
-                builder: (_) => const AdminOrdersView(),
-              ),
+              MaterialPageRoute<void>(builder: (_) => const AdminOrdersView()),
             )
             .then((_) {
               if (mounted) setState(() => _selectedNavIndex = 0);
@@ -47,8 +45,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         Navigator.of(context)
             .push(
               MaterialPageRoute<void>(
-                builder: (_) =>
-                    MenuManagementScreen(repository: widget.menu),
+                builder: (_) => MenuManagementScreen(repository: widget.menu),
               ),
             )
             .then((_) {
@@ -90,10 +87,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               height: 32,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: const Color(0xFFD4A359),
-                  width: 1.5,
-                ),
+                border: Border.all(color: const Color(0xFFD4A359), width: 1.5),
                 color: const Color(0xFF131922),
               ),
               child: const Icon(
@@ -146,8 +140,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildNavItem(0, Icons.home_outlined, Icons.home, 'Home'),
-              _buildNavItem(1, Icons.receipt_long_outlined, Icons.receipt_long, 'Orders'),
-              _buildNavItem(2, Icons.restaurant_menu_outlined, Icons.restaurant_menu, 'Menu'),
+              _buildNavItem(
+                1,
+                Icons.receipt_long_outlined,
+                Icons.receipt_long,
+                'Orders',
+              ),
+              _buildNavItem(
+                2,
+                Icons.restaurant_menu_outlined,
+                Icons.restaurant_menu,
+                'Menu',
+              ),
               _buildNavItem(3, Icons.groups_outlined, Icons.groups, 'Chefs'),
             ],
           ),
@@ -184,10 +188,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 name.isEmpty
                     ? "Here's what's happening at your restaurant"
                     : "Welcome, $name",
-                style: const TextStyle(
-                  color: Color(0xFF7E8B9B),
-                  fontSize: 14,
-                ),
+                style: const TextStyle(color: Color(0xFF7E8B9B), fontSize: 14),
               ),
               if (name.isNotEmpty) ...[
                 const SizedBox(height: 2),
@@ -323,6 +324,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
+  FirebaseFirestore get _ratingsStore =>
+      context.read<FirebaseFirestore?>() ?? FirebaseEnvironment.store;
+
   Widget _buildStatCards(
     BuildContext context,
     AdminOrdersState state,
@@ -332,38 +336,75 @@ class _AdminDashboardState extends State<AdminDashboard> {
         ? total
         : (state.orders != null && state.orders!.isEmpty ? 0 : 124);
 
-    return LayoutBuilder(builder: (context, constraints) {
-      final compact = constraints.maxWidth < 390;
-      final completedOrders = (state.orders ?? const <OrderModel>[])
-          .where((order) => order.acceptedAt != null && order.readyAt != null)
-          .toList();
-      final averagePrepMinutes = completedOrders.isEmpty
-          ? null
-          : completedOrders.fold<int>(0, (sum, order) =>
-                sum + order.readyAt!.difference(order.acceptedAt!).inMinutes) /
-              completedOrders.length;
-      final prepValue = averagePrepMinutes == null
-          ? '—'
-          : '${averagePrepMinutes.round()} min';
-      final cards = <Widget>[
-        _StatCard(title: 'Total Orders', value: MaterialLocalizations.of(context).formatDecimal(displayTotal), trend: 'Live orders', valueColor: const Color(0xFF55D6B0), trendColor: const Color(0xFF8295A7)),
-        _StatCard(title: 'Prep Time', value: prepValue, trend: '${completedOrders.length} completed', valueColor: const Color(0xFF55D6B0), trendColor: const Color(0xFF8295A7)),
-      ];
-      final ratingCard = StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseEnvironment.store.collection('ratings').snapshots(),
-        builder: (context, snapshot) {
-          final docs = snapshot.data?.docs ?? const [];
-          final values = docs.map((doc) => doc.data()['overallRating']).whereType<num>().toList();
-          final average = values.isEmpty ? '—' : (values.fold<double>(0, (sum, value) => sum + value) / values.length).toStringAsFixed(1);
-          return _StatCard(title: 'Avg. Rating', value: average, trend: '${values.length} reviews', valueColor: const Color(0xFFFFC45C), trendColor: const Color(0xFF8295A7));
-        },
-      );
-      return Row(children: [
-        Expanded(child: cards[0]), SizedBox(width: compact ? 6 : 10),
-        Expanded(child: cards[1]), SizedBox(width: compact ? 6 : 10),
-        Expanded(child: ratingCard),
-      ]);
-    });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 390;
+        final completedOrders = (state.orders ?? const <OrderModel>[])
+            .where((order) => order.acceptedAt != null && order.readyAt != null)
+            .toList();
+        final averagePrepMinutes = completedOrders.isEmpty
+            ? null
+            : completedOrders.fold<int>(
+                    0,
+                    (sum, order) =>
+                        sum +
+                        order.readyAt!.difference(order.acceptedAt!).inMinutes,
+                  ) /
+                  completedOrders.length;
+        final prepValue = averagePrepMinutes == null
+            ? '—'
+            : '${averagePrepMinutes.round()} min';
+        final cards = <Widget>[
+          _StatCard(
+            title: 'Total Orders',
+            value: MaterialLocalizations.of(
+              context,
+            ).formatDecimal(displayTotal),
+            trend: 'Live orders',
+            valueColor: const Color(0xFF55D6B0),
+            trendColor: const Color(0xFF8295A7),
+          ),
+          _StatCard(
+            title: 'Prep Time',
+            value: prepValue,
+            trend: '${completedOrders.length} completed',
+            valueColor: const Color(0xFF55D6B0),
+            trendColor: const Color(0xFF8295A7),
+          ),
+        ];
+        final ratingCard = StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: _ratingsStore.collection('ratings').snapshots(),
+          builder: (context, snapshot) {
+            final docs = snapshot.data?.docs ?? const [];
+            final values = docs
+                .map((doc) => doc.data()['overallRating'])
+                .whereType<num>()
+                .toList();
+            final average = values.isEmpty
+                ? '—'
+                : (values.fold<double>(0, (sum, value) => sum + value) /
+                          values.length)
+                      .toStringAsFixed(1);
+            return _StatCard(
+              title: 'Avg. Rating',
+              value: average,
+              trend: '${values.length} reviews',
+              valueColor: const Color(0xFFFFC45C),
+              trendColor: const Color(0xFF8295A7),
+            );
+          },
+        );
+        return Row(
+          children: [
+            Expanded(child: cards[0]),
+            SizedBox(width: compact ? 6 : 10),
+            Expanded(child: cards[1]),
+            SizedBox(width: compact ? 6 : 10),
+            Expanded(child: ratingCard),
+          ],
+        );
+      },
+    );
   }
 
   Widget _buildOrdersOverviewCard(BuildContext context) {
@@ -390,13 +431,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
                 children: [
                   _buildPeriodTab('Today'),
-                  const SizedBox(width: 6),
                   _buildPeriodTab('Week'),
-                  const SizedBox(width: 6),
                   _buildPeriodTab('Month'),
                 ],
               ),
@@ -443,35 +483,100 @@ class _AdminDashboardState extends State<AdminDashboard> {
         const AdminSectionTitle('Recent Customer Feedback'),
         const SizedBox(height: 10),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirebaseEnvironment.store.collection('ratings')
-              .orderBy('createdAt', descending: true).limit(4).snapshots(),
+          stream: _ratingsStore
+              .collection('ratings')
+              .orderBy('createdAt', descending: true)
+              .limit(4)
+              .snapshots(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return const AdminPanel(child: AdminMessage(message: 'Feedback could not be loaded.'));
+              return const AdminPanel(
+                child: AdminMessage(message: 'Feedback could not be loaded.'),
+              );
             }
             if (!snapshot.hasData) {
-              return const AdminPanel(child: Center(child: CircularProgressIndicator()));
+              return const AdminPanel(
+                child: Center(child: CircularProgressIndicator()),
+              );
             }
             final docs = snapshot.data!.docs;
             if (docs.isEmpty) {
-              return const AdminPanel(child: AdminMessage(message: 'No customer feedback yet.'));
+              return const AdminPanel(
+                child: AdminMessage(message: 'No customer feedback yet.'),
+              );
             }
             return AdminPanel(
               child: Column(
                 children: [
                   for (var i = 0; i < docs.length; i++) ...[
-                    if (i > 0) const Divider(color: Color(0xFF263744), height: 18),
-                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Container(width: 38, height: 38, decoration: BoxDecoration(color: const Color(0xFFFFC45C).withOpacity(.13), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.rate_review_outlined, color: Color(0xFFFFC45C), size: 19)),
-                      const SizedBox(width: 12),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Order #${docs[i].data()['orderId'] ?? docs[i].id}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 4),
-                        Text((docs[i].data()['notes'] as String?)?.trim().isNotEmpty == true ? docs[i].data()['notes'] as String : 'No written comment', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF91A0AE), fontSize: 12)),
-                      ])),
-                      const SizedBox(width: 8),
-                      Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.star, color: Color(0xFFFFC45C), size: 15), Text('${docs[i].data()['overallRating'] ?? '—'}/5', style: const TextStyle(color: Color(0xFFFFC45C), fontWeight: FontWeight.w700))]),
-                    ]),
+                    if (i > 0)
+                      const Divider(color: Color(0xFF263744), height: 18),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFC45C).withOpacity(.13),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.rate_review_outlined,
+                            color: Color(0xFFFFC45C),
+                            size: 19,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Order #${docs[i].data()['orderId'] ?? docs[i].id}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                (docs[i].data()['notes'] as String?)
+                                            ?.trim()
+                                            .isNotEmpty ==
+                                        true
+                                    ? docs[i].data()['notes'] as String
+                                    : 'No written comment',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFF91A0AE),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.star,
+                              color: Color(0xFFFFC45C),
+                              size: 15,
+                            ),
+                            Text(
+                              '${docs[i].data()['overallRating'] ?? '—'}/5',
+                              style: const TextStyle(
+                                color: Color(0xFFFFC45C),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ],
                 ],
               ),
@@ -479,86 +584,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
           },
         ),
       ],
-    );
-  }
-
-  Widget _buildMealTile({
-    required String name,
-    required String price,
-    required String rating,
-    required Color imageColor,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              width: 48,
-              height: 48,
-              color: imageColor.withOpacity(0.35),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Image.asset(
-                    'assets/imgs/placeholder_img.png',
-                    fit: BoxFit.cover,
-                    width: 48,
-                    height: 48,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.fastfood,
-                      color: Color(0xFFE5A93C),
-                      size: 24,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppText(
-                  name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  price,
-                  style: const TextStyle(
-                    color: Color(0xFF7E8B9B),
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.star, color: Color(0xFFF5A623), size: 16),
-              const SizedBox(width: 2),
-              const Icon(Icons.star, color: Color(0xFFF5A623), size: 16),
-              const SizedBox(width: 4),
-              Text(
-                rating,
-                style: const TextStyle(
-                  color: Color(0xFFF5A623),
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
@@ -661,10 +686,8 @@ class _OrdersChartPainter extends CustomPainter {
     for (int i = 0; i < yLabels.length; i++) {
       final y = (chartHeight / (yLabels.length - 1)) * i;
       final span = TextSpan(text: yLabels[i], style: textStyle);
-      final tp = TextPainter(
-        text: span,
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final tp = TextPainter(text: span, textDirection: TextDirection.ltr)
+        ..layout();
       tp.paint(canvas, Offset(leftMargin - tp.width - 6, y - tp.height / 2));
     }
 
@@ -726,11 +749,7 @@ class _OrdersChartPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [
-          Color(0xFF1B6A4E),
-          Color(0xFF134E3E),
-          Color(0xFF0F362B),
-        ],
+        colors: [Color(0xFF1B6A4E), Color(0xFF134E3E), Color(0xFF0F362B)],
       ).createShader(Rect.fromLTWH(leftMargin, 0, chartWidth, chartHeight))
       ..style = PaintingStyle.fill;
     canvas.drawPath(fillPath, fillPaint);
@@ -752,10 +771,8 @@ class _OrdersChartPainter extends CustomPainter {
     for (int i = 0; i < xLabels.length; i++) {
       final x = leftMargin + (chartWidth / (xLabels.length - 1)) * i;
       final span = TextSpan(text: xLabels[i], style: textStyle);
-      final tp = TextPainter(
-        text: span,
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final tp = TextPainter(text: span, textDirection: TextDirection.ltr)
+        ..layout();
       tp.paint(canvas, Offset(x - tp.width / 2, chartHeight + 6));
     }
   }

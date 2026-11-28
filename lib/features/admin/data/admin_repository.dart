@@ -38,7 +38,9 @@ class AdminRepository implements AdminDataSource {
       // Keep the authorization boundary subscribed to the actual profile.
       // A role/status update now revokes or restores access without requiring
       // a logout/login cycle or a manual refresh.
-      return store.collection('users').doc(uid)
+      return store
+          .collection('users')
+          .doc(uid)
           .snapshots(includeMetadataChanges: true)
           .asyncMap((profile) async {
             final forceRefresh = refreshPending;
@@ -60,57 +62,6 @@ class AdminRepository implements AdminDataSource {
             Error.throwWithStackTrace(error, stack);
           });
     });
-  }
-
-  Future<String?> _checkAdmin(User? user, bool forceRefresh) async {
-    if (user == null || user.isAnonymous) {
-      _log(
-        'uid=${user?.uid} result=${user == null ? 'signed-out' : 'anonymous'}',
-      );
-      return null;
-    }
-
-    final uid = user.uid;
-
-    try {
-      final token = await user.getIdTokenResult(forceRefresh);
-      if (auth.currentUser?.uid != uid) {
-        return null;
-      }
-
-      DocumentSnapshot<Map<String, dynamic>> profile;
-      try {
-        profile = await store
-            .collection('users')
-            .doc(uid)
-            .get(const GetOptions(source: Source.server));
-      } catch (_) {
-        profile = await store.collection('users').doc(uid).get();
-      }
-
-      if (auth.currentUser?.uid != uid) {
-        _log('uid=$uid result=identity-changed');
-        return null;
-      }
-
-      final result = _profileResult(profile);
-      final hasClaim = token.claims?['admin'] == true;
-
-      _log('uid=$uid result=$result hasClaim=$hasClaim');
-
-      // Admin access is granted if either:
-      // 1) The Firestore profile has role Admin and status Active
-      // 2) Or the Firebase Auth token contains the admin: true custom claim (and is not Inactive)
-      if (result == 'profile-verified' ||
-          (hasClaim && profile.data()?['status'] != 'Inactive')) {
-        return uid;
-      }
-
-      return null;
-    } catch (error) {
-      _logProfileError(uid, error);
-      rethrow;
-    }
   }
 
   String _profileResult(DocumentSnapshot<Map<String, dynamic>> profile) {
