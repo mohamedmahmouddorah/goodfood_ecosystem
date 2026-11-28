@@ -11,11 +11,92 @@ import 'package:goodfood_ecosystem/features/customer_order_management/data/model
 import 'package:goodfood_ecosystem/features/orders/data/repositories/customer_orders_repository.dart';
 import 'package:goodfood_ecosystem/features/orders/presentation/view/customer_orders_screen.dart';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:goodfood_ecosystem/core/localization/app_locale_cubit.dart';
+import 'package:goodfood_ecosystem/core/theme/app_theme.dart';
+import 'package:goodfood_ecosystem/core/theme/theme_cubit.dart';
+import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
+import 'package:goodfood_ecosystem/core/widgets/theme_toggle.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'customer_identity_integration_test.dart'
     show IdentityAuth, IdentityUser;
 import 'customer_orders_test.dart' as fixtures;
 
 void main() {
+  for (final width in [320.0, 360.0]) {
+    for (final language in ['en', 'ar']) {
+      testWidgets('orders header controls fit at $width in $language', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 760);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final theme = ThemeCubit(prefs);
+        final locale = AppLocaleCubit(prefs);
+        await locale.select(language);
+        addTearDown(theme.close);
+        addTearDown(locale.close);
+        var notifications = 0;
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: [
+              BlocProvider.value(value: theme),
+              BlocProvider.value(value: locale),
+            ],
+            child: Builder(
+              builder: (context) => MaterialApp(
+                locale: context.watch<AppLocaleCubit>().state,
+                localizationsDelegates: const [
+                  GoodFoodLocalizations.delegate,
+                  ...GlobalMaterialLocalizations.delegates,
+                ],
+                supportedLocales: GoodFoodLocalizations.supportedLocales,
+                theme: AppTheme.light('Arimo'),
+                darkTheme: ThemeData.dark(),
+                themeMode: context.watch<ThemeCubit>().state,
+                initialRoute: '/orders',
+                home: const SizedBox.shrink(),
+                routes: {
+                  '/orders': (_) => CustomerOrdersScreen(
+                    loadOrders: () => Stream.value([]),
+                    onNotificationsTap: () => notifications++,
+                  ),
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final themeButton = find.descendant(
+          of: find.byType(ThemeToggle),
+          matching: find.byType(IconButton),
+        );
+        final toggle = tester.getRect(themeButton);
+        final languageToggle = tester.getRect(find.byType(LanguageToggle));
+        expect(toggle.size, const Size(48, 48));
+        if (language == 'ar') {
+          expect(toggle.left, languageToggle.right);
+        } else {
+          expect(toggle.right, languageToggle.left);
+        }
+        expect(find.byType(BackButton), findsOneWidget);
+        final bell = find.byIcon(Icons.notifications_none_rounded);
+        await tester.tap(bell);
+        expect(notifications, 1);
+        await tester.tap(themeButton);
+        await tester.pumpAndSettle();
+        expect(theme.state, ThemeMode.light);
+        expect(prefs.getBool(ThemeCubit.preferenceKey), isTrue);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   test('repository checks the current owner, status and assignment', () async {
     final store = FakeFirebaseFirestore();
     final auth = IdentityAuth(IdentityUser('customer'));

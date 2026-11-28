@@ -9,6 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/app_bottom_navigation_bar.dart';
+import '../../../../core/widgets/theme_toggle.dart';
 import '../../../customer_order_management/data/models/order_model.dart';
 import '../../data/repositories/customer_orders_repository.dart';
 import '../view_models/orders_cubit.dart';
@@ -511,6 +512,7 @@ class _OrdersViewState extends State<_OrdersView> {
                   ),
                 ),
               ),
+              const ThemeToggle(),
               const LanguageToggle(),
               IconButton(
                 tooltip: context.tr(
