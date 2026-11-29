@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:goodfood_ecosystem/features/auth/data/model/user_model.dart';
@@ -5,14 +6,14 @@ import '../../../../core/constants/app_colors.dart';
 
 class AddEditChefDialog extends StatefulWidget {
   final UserModel? chefToEdit;
-  final ValueChanged<UserModel> onSave;
+  final Future<String?> Function(UserModel, String?) onSave;
 
   const AddEditChefDialog({super.key, this.chefToEdit, required this.onSave});
 
   static Future<void> show(
     BuildContext context, {
     UserModel? chefToEdit,
-    required ValueChanged<UserModel> onSave,
+    required Future<String?> Function(UserModel, String?) onSave,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -32,7 +33,10 @@ class _AddEditChefDialogState extends State<AddEditChefDialog> {
   late TextEditingController _nameController;
   late TextEditingController _emailController;
   late TextEditingController _phoneController;
+  late TextEditingController _passwordController;
   late bool _isActive;
+  bool _saving = false;
+  String? _error;
 
   @override
   void initState() {
@@ -46,7 +50,8 @@ class _AddEditChefDialogState extends State<AddEditChefDialog> {
     _phoneController = TextEditingController(
       text: widget.chefToEdit?.phone ?? '',
     );
-    _isActive = widget.chefToEdit?.status == AccountStatus.Active ?? true;
+    _passwordController = TextEditingController();
+    _isActive = widget.chefToEdit?.status == AccountStatus.Active;
   }
 
   @override
@@ -54,10 +59,13 @@ class _AddEditChefDialogState extends State<AddEditChefDialog> {
     _nameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_saving) return;
+    setState(() => _error = null);
     if (_formKey.currentState?.validate() ?? false) {
       final updatedChef = UserModel(
         uid:
@@ -74,8 +82,17 @@ class _AddEditChefDialogState extends State<AddEditChefDialog> {
         startDate: widget.chefToEdit?.startDate ?? DateTime.now(),
       );
 
-      widget.onSave(updatedChef);
-      Navigator.of(context).pop();
+      setState(() => _saving = true);
+      final error = await widget.onSave(updatedChef, _passwordController.text);
+      if (!mounted) return;
+      if (error == null) {
+        Navigator.of(context).pop();
+      } else {
+        setState(() {
+          _saving = false;
+          _error = error;
+        });
+      }
     }
   }
 
@@ -194,7 +211,20 @@ class _AddEditChefDialogState extends State<AddEditChefDialog> {
                   icon: Icons.phone_outlined,
                 ),
               ),
-              const SizedBox(height: 18),
+              if (!isEditing) ...[
+                const AppText('Password', style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _passwordController,
+                  obscureText: true,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: _inputDecoration(hint: 'At least 6 characters', icon: Icons.lock_outline),
+                  validator: (value) => (value == null || value.length < 6)
+                      ? 'Password must be at least 6 characters'
+                      : null,
+                ),
+                const SizedBox(height: 18),
+              ],
 
               // Status Switch
               Container(
@@ -248,12 +278,17 @@ class _AddEditChefDialogState extends State<AddEditChefDialog> {
               ),
               const SizedBox(height: 26),
 
+              if (_error != null) ...[
+                AppInlineFeedback(_error!),
+                const SizedBox(height: 10),
+              ],
+
               // Submit Button
               SizedBox(
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: _submit,
+                  onPressed: _saving ? null : _submit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryGold,
                     foregroundColor: AppColors.addChefText,

@@ -4,6 +4,26 @@ import 'package:goodfood_ecosystem/features/customer_order_management/data/model
 
 enum OrderStatus { pending, preparing, ready, delivered, canceled }
 
+OrderStatus _parseOrderStatus(dynamic rawStatus) {
+  if (rawStatus is! String) {
+    throw FormatException(
+      'Invalid order status type: ${rawStatus.runtimeType}. Expected a string.',
+    );
+  }
+
+  // Firestore values may have been entered manually. Normalize whitespace
+  // and casing so values such as `Delivered` or `delivered ` still parse.
+  final normalized = rawStatus.trim().toLowerCase();
+  for (final status in OrderStatus.values) {
+    if (status.name == normalized) return status;
+  }
+
+  throw FormatException(
+    'Unknown order status "$rawStatus". Allowed values: '
+    '${OrderStatus.values.map((status) => status.name).join(', ')}.',
+  );
+}
+
 class OrderModel {
   String docId;
   String dispId;
@@ -22,6 +42,7 @@ class OrderModel {
   final String? acceptedByChefName;
   final DateTime? acceptedAt;
   final DateTime? readyAt;
+  final String? cancellationReason;
 
   bool get isUnassigned =>
       acceptedByChefId == null &&
@@ -47,6 +68,7 @@ class OrderModel {
     this.acceptedByChefName,
     this.acceptedAt,
     this.readyAt,
+    this.cancellationReason,
   });
 
   Map<String, dynamic> toMap() {
@@ -67,6 +89,7 @@ class OrderModel {
       if (acceptedByChefName != null) 'acceptedByChefName': acceptedByChefName,
       if (acceptedAt != null) 'acceptedAt': Timestamp.fromDate(acceptedAt!),
       if (readyAt != null) 'readyAt': Timestamp.fromDate(readyAt!),
+      if (cancellationReason != null) 'cancellationReason': cancellationReason,
     };
   }
 
@@ -80,7 +103,7 @@ class OrderModel {
       noOfGuests: data['no_of_guests'],
       clientName: data['client_name'],
       meals: meals,
-      status: OrderStatus.values.byName(data['status']),
+      status: _parseOrderStatus(data['status']),
       subtotal: (data['subtotal'] as num).toDouble(),
       serviceCharge: (data['service_charge'] as num).toDouble(),
       total: (data['total'] as num).toDouble(),
@@ -96,6 +119,9 @@ class OrderModel {
       acceptedByChefName: data['acceptedByChefName'] as String?,
       acceptedAt: (data['acceptedAt'] as Timestamp?)?.toDate(),
       readyAt: (data['readyAt'] as Timestamp?)?.toDate(),
+      cancellationReason: data['cancellationReason'] is String
+          ? data['cancellationReason'] as String
+          : null,
     );
   }
 

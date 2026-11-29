@@ -1,3 +1,4 @@
+import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -6,9 +7,9 @@ import '../../../auth/presentation/view_model/auth_cubit.dart';
 import '../../../customer_order_management/data/models/order_model.dart';
 import '../view_model/admin_orders_cubit.dart';
 
-const adminBackground = Color(0xFF101010);
-const _surface = Color(0xFF1C1C1C);
-const adminBorder = Color(0xFF353535);
+const adminBackground = Color(0xFF0B1015);
+const _surface = Color(0xFF131922);
+const adminBorder = Color(0xFF1E2836);
 
 class AdminLogoutButton extends StatefulWidget {
   const AdminLogoutButton({super.key});
@@ -23,8 +24,6 @@ class _AdminLogoutButtonState extends State<AdminLogoutButton> {
   Future<void> _logout() async {
     final auth = context.read<AuthCubit>();
     final navigator = Navigator.of(context, rootNavigator: true);
-    final messenger = ScaffoldMessenger.of(context);
-    final error = context.tr('Could not sign out.');
     setState(() => _busy = true);
     try {
       await auth.logout();
@@ -32,10 +31,13 @@ class _AdminLogoutButtonState extends State<AdminLogoutButton> {
         navigator.pushNamedAndRemoveUntil('/login', (_) => false);
       }
     } catch (_) {
-      if (messenger.mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(error)));
-      }
-      if (mounted) setState(() => _busy = false);
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        message: 'Could not sign out.',
+        kind: FeedbackKind.error,
+      );
+      setState(() => _busy = false);
     }
   }
 

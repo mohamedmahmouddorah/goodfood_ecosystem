@@ -55,8 +55,8 @@ class AppBottomNavigationBar extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final showLabels = constraints.maxWidth >= 320;
               final isWide = constraints.maxWidth >= 800;
+              final showLabels = constraints.maxWidth >= 320;
               return Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxWidth),
@@ -67,7 +67,7 @@ class AppBottomNavigationBar extends StatelessWidget {
                     indicatorColor: indicatorColor,
                     labelTextStyle: WidgetStateProperty.resolveWith(
                       (states) => TextStyle(
-                        fontSize: isWide ? 14 : 11,
+                        fontSize: 11,
                         height: 1.2,
                         fontWeight: states.contains(WidgetState.selected)
                             ? FontWeight.w600
@@ -115,7 +115,6 @@ class AppBottomNavigationBar extends StatelessWidget {
     );
   }
 }
-
 
 /// Side navigation for wide layouts. Phones continue using [AppBottomNavigationBar].
 class AppNavigationRail extends StatelessWidget {
@@ -207,7 +206,9 @@ class _RailItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(12, 5, 12, 5),
       child: Material(
-        color: selected ? (backgroundColor ?? Colors.transparent) : Colors.transparent,
+        color: selected
+            ? (backgroundColor ?? Colors.transparent)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),

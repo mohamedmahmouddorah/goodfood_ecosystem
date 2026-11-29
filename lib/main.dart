@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core/firebase/firebase_environment.dart';
 import 'core/localization/app_locale_cubit.dart';
 import 'core/localization/goodfood_localizations.dart';
-import 'core/firebase/firebase_environment.dart';
+import 'package:goodfood_ecosystem/features/orders/presentation/navigation/customer_orders_navigation.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -24,7 +25,6 @@ import 'package:goodfood_ecosystem/features/customer_order_management/presentati
 import 'package:goodfood_ecosystem/features/customer_order_management/presentation/view/order_confirmed_view.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/presentation/view_model/cart_cubit.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/presentation/view_model/customer_order_cubit.dart';
-import 'package:goodfood_ecosystem/features/customer_order_management/presentation/widgets/cart_item.dart';
 import 'package:goodfood_ecosystem/features/menu/presentation/view_model/menu_cubit.dart';
 import 'package:hive_flutter/adapters.dart';
 
@@ -33,6 +33,7 @@ import 'features/menu/data/services/menu_cache_factory.dart';
 import 'features/menu/data/services/menu_remote_service.dart';
 import 'features/menu/presentation/view/menu_screen.dart';
 import 'features/orders/presentation/view/customer_orders_screen.dart';
+import 'features/ratings/presentation/view/customer_feedback_screen.dart';
 import 'features/orders/data/repositories/customer_orders_repository.dart';
 import 'features/orders/data/services/customer_order_tracking.dart';
 
@@ -67,7 +68,11 @@ void main() async {
   runApp(
     MultiBlocProvider(
       providers: [
-        BlocProvider(create: (context) => AuthCubit()),
+        BlocProvider(
+          create: (context) => AuthCubit(
+            secureCustomerFlow: FirebaseEnvironment.useOwnedCustomerOrders,
+          ),
+        ),
         BlocProvider(create: (_) => localeCubit),
       ],
       child: MyApp(repository: repository, cartRepo: cartRepositry),
@@ -82,7 +87,14 @@ class MyApp extends StatelessWidget {
   final CartRepo cartRepo;
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => CartCubit(repo: cartRepo)..loadCartData(),
+        ),
+        BlocProvider(create: (_) => CustomerOrderCubit()),
+      ],
+      child: MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Goodfood EcoSystem',
       locale: context.watch<AppLocaleCubit>().state,
@@ -107,14 +119,36 @@ class MyApp extends StatelessWidget {
       routes: {
         '/orders': (context) {
           final arguments = ModalRoute.of(context)?.settings.arguments;
+          final routeArgs = arguments is CustomerOrdersRouteArguments
+              ? arguments
+              : null;
+          final legacyOrderIds = arguments is List<String>
+              ? arguments
+              : const <String>[];
+          final orders = CustomerOrdersRepository(FirebaseEnvironment.store);
+          final auth = FirebaseEnvironment.auth;
           return CustomerOrdersScreen(
-            loadOrders: () => FirebaseEnvironment.useEmulators
-                ? CustomerOrdersRepository(
-                    FirebaseEnvironment.store,
-                  ).watchSignedInCustomerOrders(FirebaseEnvironment.auth)
-                : CustomerOrdersRepository(
-                    FirebaseEnvironment.store,
-                  ).watchTrackedOrders(
+            orderIds: routeArgs?.orderIds ?? legacyOrderIds,
+            onHomeTap: routeArgs?.onHomeTap,
+            watchCustomerId: () =>
+                auth.authStateChanges().map((user) => user?.uid),
+            cancelOrder: (id, {reason}) =>
+                orders.cancelOrder(id, auth, reason: reason),
+            onRateMeal: (orderId, mealId) => Navigator.of(context).push(
+              MaterialPageRoute<bool>(
+                builder: (_) => CustomerFeedbackScreen(orderId: orderId),
+              ),
+            ),
+            onRateOrder: (orderId) async {
+              await Navigator.of(context).push<bool>(
+                MaterialPageRoute<bool>(
+                  builder: (_) => CustomerFeedbackScreen(orderId: orderId),
+                ),
+              );
+            },
+            loadOrders: () => FirebaseEnvironment.useOwnedCustomerOrders
+                ? orders.watchSignedInCustomerOrders(auth)
+                : orders.watchTrackedOrders(
                     tracking: CustomerOrderTracking.forCurrentDevice(),
                     extraIds: arguments is List<String> ? arguments : const [],
                   ),
@@ -128,9 +162,7 @@ class MyApp extends StatelessWidget {
         '/role_selection': (context) => RoleView(),
         '/customer_details': (context) => MultiBlocProvider(
           providers: [
-            BlocProvider(create: (context) => CustomerOrderCubit()),
             BlocProvider(create: (context) => MenuCubit(repository)),
-            BlocProvider(create: (context) => CartCubit(repo: cartRepo)),
           ],
           child: CustomerDetailsView(),
         ),
@@ -143,6 +175,7 @@ class MyApp extends StatelessWidget {
             OrderConfirmedView(repository: repository, cartRepo: cartRepo),
       },
       home: SplashView(),
+      ),
     );
   }
 }

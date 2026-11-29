@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/firebase/firebase_environment.dart';
 import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
@@ -8,6 +10,7 @@ import 'package:goodfood_ecosystem/core/constants/app_colors.dart';
 import 'package:goodfood_ecosystem/core/constants/app_fonts.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_item_model.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/repositry/cart_repo.dart';
+import 'package:goodfood_ecosystem/features/customer_order_management/presentation/view_model/cart_cubit.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/presentation/view_model/customer_order_cubit.dart';
 import 'package:goodfood_ecosystem/features/menu/data/repositories/menu_repository.dart';
 import 'package:goodfood_ecosystem/features/menu/data/services/menu_cache_factory.dart';
@@ -23,12 +26,20 @@ class OrderConfirmedView extends StatelessWidget {
   final MenuRepository? repository;
   final CartRepo? cartRepo;
 
-  void _backToMenu(BuildContext context) {
+  Future<void> _backToMenu(BuildContext context) async {
     final orderCubit = context.read<CustomerOrderCubit>();
+    // Snapshot details before rotating the guest UID (auth listeners may reset
+    // the previous cubit's state as soon as sign-out is emitted).
+    final tableNo = orderCubit.tableNo;
+    final guests = orderCubit.noOfGuests;
+    final customerName = orderCubit.name;
 
     final cRepo =
         cartRepo ?? CartRepo(cartBox: Hive.box<OrderItemModel>('cartBox'));
-    cRepo.clearCart();
+    await cRepo.clearCart();
+    await context.read<CartCubit>().clearCart();
+
+    if (!context.mounted) return;
 
     final menuRepo =
         repository ??
@@ -38,9 +49,9 @@ class OrderConfirmedView extends StatelessWidget {
         );
 
     final newOrderCubit = CustomerOrderCubit()
-      ..tableNo = orderCubit.tableNo
-      ..noOfGuests = orderCubit.noOfGuests
-      ..name = orderCubit.name;
+      ..tableNo = tableNo
+      ..noOfGuests = guests
+      ..name = customerName;
 
     Navigator.pushAndRemoveUntil(
       context,
@@ -94,7 +105,7 @@ class OrderConfirmedView extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                     Icon(
+                    Icon(
                       Icons.restaurant_menu,
                       color: AppColors.goldLight,
                       size: isWide ? 34 : 20,
@@ -104,7 +115,7 @@ class OrderConfirmedView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                         AppText(
+                        AppText(
                           "GOODFOOD",
                           style: TextStyle(
                             color: Colors.white,
@@ -171,11 +182,9 @@ class OrderConfirmedView extends StatelessWidget {
                                 children: [
                                   _buildHero(isSmall),
                                   const SizedBox(height: 24),
-                                  _buildStatusCard(
-                                    dispId,
-                                    tableNo,
-                                    meals,
-                                    isSmall,
+                                  _buildLiveStatusCard(
+                                    dispId, tableNo, meals, isSmall,
+                                    order?.docId ?? orderCubit.pendingOrderId,
                                   ),
                                 ],
                               ),
@@ -198,7 +207,10 @@ class OrderConfirmedView extends StatelessWidget {
                           children: [
                             _buildHero(isSmall),
                             const SizedBox(height: 20),
-                            _buildStatusCard(dispId, tableNo, meals, isSmall),
+                            _buildLiveStatusCard(
+                              dispId, tableNo, meals, isSmall,
+                              order?.docId ?? orderCubit.pendingOrderId,
+                            ),
                             const SizedBox(height: 16),
                             _buildOverviewCard(meals, total, isSmall),
                             const SizedBox(height: 24),
@@ -266,12 +278,53 @@ class OrderConfirmedView extends StatelessWidget {
     );
   }
 
+  Widget _buildLiveStatusCard(
+    String dispId,
+    int tableNo,
+    List<OrderItemModel> meals,
+    bool isSmall,
+    String? orderId,
+  ) {
+    if (orderId == null || orderId.isEmpty) {
+      return _buildStatusCard(dispId, tableNo, meals, isSmall, 'pending');
+    }
+
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseEnvironment.store.collection('orders').doc(orderId).snapshots(),
+      builder: (context, snapshot) {
+        final rawStatus = snapshot.data?.data()?['status'];
+        final status = rawStatus is String
+            ? rawStatus.trim().toLowerCase()
+            : 'pending';
+        return _buildStatusCard(dispId, tableNo, meals, isSmall, status);
+      },
+    );
+  }
+
   Widget _buildStatusCard(
     String dispId,
     int tableNo,
     List<OrderItemModel> meals,
     bool isSmall,
+    String status,
   ) {
+    final normalizedStatus = status.trim().toLowerCase();
+    final isCanceled = normalizedStatus == 'canceled' || normalizedStatus == 'cancelled';
+    final stage = switch (normalizedStatus) {
+      'preparing' => 1,
+      'ready' => 2,
+      'delivered' => 3,
+      _ => 0,
+    };
+    final statusLabel = switch (normalizedStatus) {
+      'pending' => 'In Progress',
+      'preparing' => 'Preparing',
+      'ready' => 'Ready to Serve',
+      'delivered' => 'Delivered',
+      'canceled' || 'cancelled' => 'Canceled',
+      _ => 'In Progress',
+    };
+    final statusColor = isCanceled ? Colors.redAccent : AppColors.goldLight;
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF141C28),
@@ -286,33 +339,34 @@ class OrderConfirmedView extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Row(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
-                    Flexible(
-                      child: AppText(
-                        "Order $dispId",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: isSmall ? 14 : 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        overflow: TextOverflow.ellipsis,
+                    AppText(
+                      "Order $dispId",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: isSmall ? 14 : 16,
+                        fontWeight: FontWeight.bold,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF382A15),
+                        color: isCanceled
+                            ? Colors.red.withValues(alpha: 0.14)
+                            : const Color(0xFF382A15),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const AppText(
-                        "In Progress",
+                      child: AppText(
+                        statusLabel,
                         style: TextStyle(
-                          color: AppColors.goldLight,
+                          color: statusColor,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -360,7 +414,7 @@ class OrderConfirmedView extends StatelessWidget {
                 child: Container(
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.goldLight,
+                    color: isCanceled ? Colors.redAccent : (stage >= 0 ? AppColors.goldLight : const Color(0xFF243042)),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -370,7 +424,7 @@ class OrderConfirmedView extends StatelessWidget {
                 child: Container(
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF243042),
+                    color: !isCanceled && stage >= 1 ? AppColors.goldLight : const Color(0xFF243042),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -380,7 +434,7 @@ class OrderConfirmedView extends StatelessWidget {
                 child: Container(
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF243042),
+                    color: !isCanceled && stage >= 2 ? AppColors.goldLight : const Color(0xFF243042),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -397,8 +451,8 @@ class OrderConfirmedView extends StatelessWidget {
                     Container(
                       width: 5,
                       height: 5,
-                      decoration: const BoxDecoration(
-                        color: AppColors.goldLight,
+                      decoration: BoxDecoration(
+                        color: isCanceled ? Colors.redAccent : AppColors.goldLight,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -407,7 +461,7 @@ class OrderConfirmedView extends StatelessWidget {
                       child: AppText(
                         "Sent to Kitchen",
                         style: TextStyle(
-                          color: AppColors.goldLight,
+                          color: isCanceled ? Colors.redAccent : AppColors.goldLight,
                           fontSize: isSmall ? 10 : 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -419,10 +473,10 @@ class OrderConfirmedView extends StatelessWidget {
               ),
               Expanded(
                 child: AppText(
-                  "Preparing",
+                  normalizedStatus == 'delivered' ? 'Delivered' : 'Preparing',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: const Color(0xFF64748B),
+                    color: stage >= 1 && !isCanceled ? AppColors.goldLight : const Color(0xFF64748B),
                     fontSize: isSmall ? 10 : 11,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -430,10 +484,10 @@ class OrderConfirmedView extends StatelessWidget {
               ),
               Expanded(
                 child: AppText(
-                  "Ready to Serve",
+                  normalizedStatus == 'delivered' ? 'Completed' : 'Ready to Serve',
                   textAlign: TextAlign.end,
                   style: TextStyle(
-                    color: const Color(0xFF64748B),
+                    color: stage >= 2 && !isCanceled ? AppColors.goldLight : const Color(0xFF64748B),
                     fontSize: isSmall ? 10 : 11,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -461,8 +515,10 @@ class OrderConfirmedView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            runSpacing: 4,
             children: [
               AppText(
                 "ORDER OVERVIEW",
@@ -586,15 +642,17 @@ class OrderConfirmedView extends StatelessWidget {
         if (cubit.trackingWarning != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: AppText(
+            child: AppInlineFeedback(
               cubit.trackingWarning!,
-              style: const TextStyle(color: AppColors.goldLight),
-              textAlign: TextAlign.center,
+              kind: FeedbackKind.warning,
             ),
           ),
         ElevatedButton(
-          onPressed: () =>
-              openCustomerOrders(context, confirmedOrderId: confirmedId),
+          onPressed: () => openCustomerOrders(
+            context,
+            confirmedOrderId: confirmedId,
+            replaceCurrent: true,
+          ),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.goldDark,
             minimumSize: const Size(double.infinity, 52),
@@ -603,20 +661,23 @@ class OrderConfirmedView extends StatelessWidget {
             ),
             elevation: 4,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: const [
-              AppText(
-                "Track Your Order",
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
+          child: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppText(
+                  "Track Your Order",
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              SizedBox(width: 4),
-              Icon(Icons.chevron_right, color: Colors.black, size: 20),
-            ],
+                SizedBox(width: 4),
+                Icon(Icons.chevron_right, color: Colors.black, size: 20),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12),
