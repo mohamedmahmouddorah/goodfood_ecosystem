@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/localization/goodfood_localizations.dart';
-import '../../../../core/widgets/language_toggle.dart';
 import '../../../customer_order_management/data/models/order_model.dart';
 import '../../../menu/presentation/widgets/menu_palette.dart';
 import '../view_model/admin_orders_cubit.dart';
@@ -80,7 +79,7 @@ class _AdminOrdersViewState extends State<AdminOrdersView> {
     appBar: AppBar(
       title: AppText(widget.kitchenOnly ? 'Kitchen Overview' : 'Manage Orders'),
       backgroundColor: adminBackground.inTheme(context, LightColors.background),
-      actions: const [LanguageToggle()],
+      
     ),
     body: AdminPageWidth(
       child: Column(
@@ -282,7 +281,7 @@ class _OrderDetails extends StatelessWidget {
     appBar: AppBar(
       title: const AppText('Order Details'),
       backgroundColor: adminBackground.inTheme(context, LightColors.background),
-      actions: const [LanguageToggle()],
+      
     ),
     body: AdminPageWidth(
       child: BlocBuilder<AdminOrdersCubit, AdminOrdersState>(

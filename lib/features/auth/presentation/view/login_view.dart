@@ -1,7 +1,5 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
-import 'package:goodfood_ecosystem/core/widgets/theme_toggle.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
-import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -24,19 +22,22 @@ class LoginView extends StatelessWidget {
   Widget build(BuildContext context) {
     final authCubit = context.watch<AuthCubit>();
     final state = authCubit.state;
-    final error = state is AuthLoginFailState
-        ? switch (state.errorType) {
-            AuthError.networkError =>
-              'Please check your network, and try again',
-            AuthError.invalidCredentials => "Email or password aren't correct.",
-            AuthError.userDisabled => 'Your acoount deactivated',
-            AuthError.InvalidEmail => 'Please enter valid email, and try again',
-            _ => 'Something went wrong. please try again later.',
-          }
-        : null;
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
-        if (state is AuthLoginSuccessState) {
+        if (state is AuthLoginFailState) {
+          final message = switch (state.errorType) {
+            AuthError.networkError => 'Please check your network, and try again',
+            AuthError.invalidCredentials => "Email or password aren't correct.",
+            AuthError.userDisabled => 'Your account is deactivated. Please contact your manager.',
+            AuthError.InvalidEmail => 'Please enter a valid email, and try again',
+            _ => 'Something went wrong. Please try again later.',
+          };
+          showAppSnackBar(
+            context,
+            message: context.tr(message),
+            kind: FeedbackKind.error,
+          );
+        } else if (state is AuthLoginSuccessState) {
           if (state.user.role == Role.Admin) {
             Navigator.pushReplacementNamed(context, '/admin');
           } else if (state.user.role == Role.Chef) {
@@ -50,7 +51,7 @@ class LoginView extends StatelessWidget {
           backgroundColor: Colors.transparent,
           elevation: 0,
           automaticallyImplyLeading: false,
-          actions: const [ThemeToggle(), LanguageToggle()],
+          
         ),
 
         body: Container(
@@ -136,10 +137,6 @@ class LoginView extends StatelessWidget {
                                     type: AppFieldsType.password,
                                   ),
                                 ),
-                                if (error != null) ...[
-                                  AppInlineFeedback(error),
-                                  const SizedBox(height: 10),
-                                ],
                                 ElevatedButton(
                                   onPressed: state is AuthLoginLoadingState
                                       ? null

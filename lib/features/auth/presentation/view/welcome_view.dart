@@ -1,11 +1,15 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
-import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:goodfood_ecosystem/core/constants/app_assets.dart';
 import 'package:goodfood_ecosystem/core/constants/app_colors.dart';
 import 'package:goodfood_ecosystem/core/constants/app_fonts.dart';
+import 'package:goodfood_ecosystem/core/session/customer_session_service.dart';
+import 'package:goodfood_ecosystem/core/session/table_session_service.dart';
+import 'package:goodfood_ecosystem/core/firebase/firebase_environment.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_item_model.dart';
 
 class WelcomeView extends StatelessWidget {
   const WelcomeView({super.key});
@@ -18,7 +22,7 @@ class WelcomeView extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         automaticallyImplyLeading: false,
-        actions: const [LanguageToggle()],
+        
       ),
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -176,7 +180,40 @@ class WelcomeView extends StatelessWidget {
           width: centered ? double.infinity : 360 * scale,
           height: 64 * scale,
           child: ElevatedButton(
-            onPressed: () => Navigator.pushNamed(context, '/customer_details'),
+            onPressed: () async {
+              try {
+                // If the previous customer returned to Welcome manually,
+                // close that Firestore session before creating the next one.
+                await TableSessionService.instance.endSession(
+                  reason: 'new_customer_started',
+                  returnToWelcome: false,
+                );
+                await CustomerSessionService.startNewSession();
+                // In owned-order mode, rotate anonymous Firebase identity too;
+                // otherwise Firebase would restore the previous tablet guest.
+                if (FirebaseEnvironment.useOwnedCustomerOrders) {
+                  await FirebaseEnvironment.auth.signOut();
+                  await FirebaseEnvironment.auth.signInAnonymously();
+                }
+                final cartBoxName = FirebaseEnvironment.useEmulators
+                    ? 'cartBox_chef_emulator'
+                    : 'cartBox';
+                if (Hive.isBoxOpen(cartBoxName)) {
+                  await Hive.box<OrderItemModel>(cartBoxName).clear();
+                }
+                if (context.mounted) {
+                  Navigator.pushNamed(context, '/customer_details');
+                }
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Could not start a new customer session. Please try again.'),
+                    ),
+                  );
+                }
+              }
+            },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.goldDark.inTheme(
                 context,

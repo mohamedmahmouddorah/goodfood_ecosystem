@@ -46,7 +46,7 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
           .get();
       if (!snap.exists) throw StateError('Order not found.');
       final data = snap.data()!;
-      if (data['status'] != 'delivered') {
+      if ((data['status']?.toString().trim().toLowerCase() ?? '') != 'delivered') {
         throw StateError('Feedback is available after the order is delivered.');
       }
       final uid = FirebaseEnvironment.auth.currentUser?.uid;
@@ -106,7 +106,28 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
       final ratingRef = FirebaseEnvironment.store
           .collection('ratings')
           .doc(widget.orderId);
+      final orderRef = FirebaseEnvironment.store
+          .collection('orders')
+          .doc(widget.orderId);
       await FirebaseEnvironment.store.runTransaction((transaction) async {
+        // Re-check ownership and delivery inside the transaction so an order
+        // cannot be rated after its state/owner changes while this screen is open.
+        final latestOrderSnapshot = await transaction.get(orderRef);
+        if (!latestOrderSnapshot.exists) {
+          throw StateError('Order not found.');
+        }
+        final latestOrder = latestOrderSnapshot.data()!;
+        final latestStatus =
+            latestOrder['status']?.toString().trim().toLowerCase();
+        if (latestStatus != 'delivered') {
+          throw StateError('Feedback is available only after delivery.');
+        }
+        if (latestOrder['customerId']?.toString() != uid) {
+          throw StateError(
+            'Only the customer who placed this order can submit feedback.',
+          );
+        }
+
         final existing = await transaction.get(ratingRef);
         if (existing.exists) {
           throw StateError(

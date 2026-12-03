@@ -9,11 +9,17 @@ class CustomerOrderTracking {
     Future<SharedPreferences> Function()? preferences,
   }) : _preferences = preferences ?? SharedPreferences.getInstance;
 
-  factory CustomerOrderTracking.forCurrentDevice() => CustomerOrderTracking(
-    scope:
-        '${FirebaseEnvironment.app.options.projectId}:'
-        '${FirebaseEnvironment.auth.currentUser?.uid ?? 'guest-device'}',
-  );
+
+factory CustomerOrderTracking.forCurrentDevice({
+  required String sessionId,
+}) =>
+    CustomerOrderTracking(
+      scope:
+          '${FirebaseEnvironment.app.options.projectId}:'
+          '${FirebaseEnvironment.auth.currentUser?.uid ?? 'guest-device'}:'
+          '$sessionId',
+    );
+
 
   final String scope;
   final Future<SharedPreferences> Function() _preferences;

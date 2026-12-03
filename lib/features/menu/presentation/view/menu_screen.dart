@@ -1,7 +1,5 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
-import 'package:goodfood_ecosystem/core/widgets/theme_toggle.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
-import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -720,8 +718,8 @@ class _MenuHeader extends StatelessWidget {
                 ],
               ),
             ),
-            const ThemeToggle(),
-            const LanguageToggle(),
+            
+            
             const _CartButton(),
           ],
         );

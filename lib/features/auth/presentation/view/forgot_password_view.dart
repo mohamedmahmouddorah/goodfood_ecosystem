@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_fonts.dart';
 import '../../../../core/localization/goodfood_localizations.dart';
-import '../../../../core/widgets/language_toggle.dart';
 import '../view_model/auth_cubit.dart';
 import '../view_model/auth_state.dart';
 
@@ -109,7 +108,7 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.tr('Forgot Password?')),
-          actions: const [LanguageToggle()],
+          
         ),
         body: SafeArea(
           child: LayoutBuilder(

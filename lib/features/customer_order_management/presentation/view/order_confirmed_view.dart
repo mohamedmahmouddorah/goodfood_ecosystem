@@ -1,7 +1,6 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/firebase/firebase_environment.dart';
-import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -141,7 +140,7 @@ class OrderConfirmedView extends StatelessWidget {
                 ),
               ),
               actions: [
-                const LanguageToggle(),
+                
                 Padding(
                   padding: EdgeInsetsDirectional.only(
                     end: isSmall ? 8.0 : 16.0,

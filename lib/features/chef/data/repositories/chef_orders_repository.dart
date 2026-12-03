@@ -44,11 +44,15 @@ class ChefOrdersRepository implements ChefOrdersSource {
         (pending, assigned) {
           final incoming =
               pending.docs
-                  .map(OrderModel.fromDocument)
+                  .map(OrderModel.tryFromDocument)
+                  .whereType<OrderModel>()
                   .where((order) => order.isUnassigned)
                   .toList()
                 ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-          final mine = assigned.docs.map(OrderModel.fromDocument).toList();
+          final mine = assigned.docs
+              .map(OrderModel.tryFromDocument)
+              .whereType<OrderModel>()
+              .toList();
           final active =
               mine
                   .where((order) => order.status == OrderStatus.preparing)

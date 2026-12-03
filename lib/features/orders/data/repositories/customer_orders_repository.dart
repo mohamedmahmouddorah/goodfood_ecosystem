@@ -66,7 +66,10 @@ class CustomerOrdersRepository {
           .snapshots()
           .map(
             (snapshot) =>
-                snapshot.docs.map(OrderModel.fromDocument).toList()
+                snapshot.docs
+                    .map(OrderModel.tryFromDocument)
+                    .whereType<OrderModel>()
+                    .toList()
                   ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
           )
           .startWith(<OrderModel>[]);
@@ -97,7 +100,7 @@ class CustomerOrdersRepository {
         store.collection('orders').doc(id).snapshots().map((snapshot) {
           final data = snapshot.data();
           if (data == null) return null;
-          return OrderModel.fromDocument(snapshot);
+          return OrderModel.tryFromDocument(snapshot);
         }),
     ]).map((orders) => orders.whereType<OrderModel>().toList());
   }

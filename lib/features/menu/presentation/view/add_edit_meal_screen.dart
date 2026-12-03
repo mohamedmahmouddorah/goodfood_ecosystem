@@ -11,7 +11,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/language_toggle.dart';
 import '../../../../core/localization/goodfood_localizations.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../data/models/meal_model.dart';
@@ -132,7 +131,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     return Scaffold(
       backgroundColor: MenuPalette.bg.inTheme(context, LightColors.background),
       appBar: AppBar(
-        actions: const [LanguageToggle()],
+        
         backgroundColor: MenuPalette.bg.inTheme(
           context,
           LightColors.background,
