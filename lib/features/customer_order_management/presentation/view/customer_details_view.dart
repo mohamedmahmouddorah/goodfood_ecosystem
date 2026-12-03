@@ -1,5 +1,4 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
-import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -82,7 +81,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
       child: Scaffold(
         extendBodyBehindAppBar: true,
         appBar: AppBar(
-          actions: const [LanguageToggle()],
+          
           backgroundColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
@@ -213,15 +212,26 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                               width: double.infinity,
                               height: 60 * scale,
                               child: ElevatedButton(
-                                onPressed: () {
-                                  if (formKey.currentState!.validate()) {
-                                    orderCubit.setCustomerDeyails(
+                                onPressed: () async {
+                                  if (!formKey.currentState!.validate()) return;
+                                  try {
+                                    await orderCubit.setCustomerDeyails(
                                       tableno: int.parse(tableCont.text),
                                       noofguests:
                                           quantityKey.currentState!.value!,
                                       custName: nameCont.text.trim().isEmpty
                                           ? null
                                           : nameCont.text.trim(),
+                                      startTableSession: !widget.editMode,
+                                    );
+                                  } catch (error) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Could not start table session: $error',
+                                        ),
+                                      ),
                                     );
                                   }
                                 },

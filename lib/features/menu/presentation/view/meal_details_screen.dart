@@ -1,5 +1,4 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
-import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -18,7 +17,7 @@ class MealDetailsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: MenuPalette.bg.inTheme(context, LightColors.background),
       appBar: AppBar(
-        actions: const [LanguageToggle()],
+        
         backgroundColor: MenuPalette.bg.inTheme(
           context,
           LightColors.background,

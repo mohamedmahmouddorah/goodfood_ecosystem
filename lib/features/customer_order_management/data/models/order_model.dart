@@ -18,6 +18,7 @@ class OrderModel {
   PaymentModel? paymentData;
   final DateTime createdAt;
   final String? customerId;
+  final String? sessionId;
   final String? acceptedByChefId;
   final String? acceptedByChefName;
   final DateTime? acceptedAt;
@@ -44,6 +45,7 @@ class OrderModel {
     this.paymentData,
     required this.createdAt,
     this.customerId,
+    this.sessionId,
     this.acceptedByChefId,
     this.acceptedByChefName,
     this.acceptedAt,
@@ -65,6 +67,7 @@ class OrderModel {
       'payment_data': paymentData?.toMap(),
       'created_at': Timestamp.fromDate(createdAt),
       if (customerId != null) 'customerId': customerId,
+      if (sessionId != null) 'sessionId': sessionId,
       if (acceptedByChefId != null) 'acceptedByChefId': acceptedByChefId,
       if (acceptedByChefName != null) 'acceptedByChefName': acceptedByChefName,
       if (acceptedAt != null) 'acceptedAt': Timestamp.fromDate(acceptedAt!),
@@ -95,6 +98,7 @@ class OrderModel {
           (data['created_at'] as Timestamp?)?.toDate() ??
           DateTime.fromMillisecondsSinceEpoch(0),
       customerId: data['customerId'] as String?,
+      sessionId: data['sessionId'] as String?,
       acceptedByChefId: data['acceptedByChefId'] as String?,
       acceptedByChefName: data['acceptedByChefName'] as String?,
       acceptedAt: (data['acceptedAt'] as Timestamp?)?.toDate(),
@@ -103,6 +107,18 @@ class OrderModel {
           ? data['cancellationReason'] as String
           : null,
     );
+  }
+
+  /// Parses an order without allowing one malformed legacy document to break
+  /// an entire live orders stream. Returns null only for this document.
+  static OrderModel? tryFromDocument(
+    DocumentSnapshot<Map<String, dynamic>> document,
+  ) {
+    try {
+      return OrderModel.fromDocument(document);
+    } catch (_) {
+      return null;
+    }
   }
 
   factory OrderModel.fromDocument(

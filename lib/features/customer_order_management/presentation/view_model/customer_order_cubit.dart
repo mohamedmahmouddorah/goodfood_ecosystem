@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/firebase/customer_identity_service.dart';
 import '../../../../core/firebase/firebase_environment.dart';
+import '../../../../core/session/customer_session_service.dart';
+import '../../../../core/session/table_session_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_item_model.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_model.dart';
@@ -57,7 +59,9 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
       return;
     }
     try {
-      final tracking = _tracking ?? CustomerOrderTracking.forCurrentDevice();
+      final sessionId = await CustomerSessionService.currentSessionId();
+      final tracking = _tracking ??
+          CustomerOrderTracking.forCurrentDevice(sessionId: sessionId);
       // Check deployed read permissions; a local ID never grants access.
       final snapshot = await store
           .collection('orders')
@@ -80,17 +84,29 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
   int? tableNo;
   int? noOfGuests;
   String? name;
-  void setCustomerDeyails({
+  Future<void> setCustomerDeyails({
     required int tableno,
     required int noofguests,
     String? custName,
-  }) {
+    bool startTableSession = true,
+  }) async {
     pendingOrderId = null;
     order = null;
     trackingWarning = null;
     tableNo = tableno;
     noOfGuests = noofguests;
     name = custName;
+
+    // A new customer flow becomes visible to the admin only after the
+    // customer has selected/confirmed the table number.
+    if (startTableSession) {
+      final sessionId = await CustomerSessionService.currentSessionId();
+      await TableSessionService.instance.startSession(
+        tableNo: tableno,
+        sessionId: sessionId,
+      );
+    }
+
     emit(
       CustomerDeatailsSuccessState(
         tableNo: tableNo!,
@@ -194,8 +210,10 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
           ? await _identity.ensureSignedIn()
           : null;
       step = 'create order';
+      final sessionId = await CustomerSessionService.currentSessionId();
       order = OrderModel(
         customerId: customer?.uid,
+        sessionId: sessionId,
         tableNo: tableNo ?? 1,
         noOfGuests: noOfGuests ?? 1,
         meals: List<OrderItemModel>.from(items),

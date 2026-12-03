@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/firebase/firebase_environment.dart';
 import 'core/theme/app_theme.dart';
@@ -37,6 +38,17 @@ import 'features/orders/presentation/view/customer_orders_screen.dart';
 import 'features/ratings/presentation/view/customer_feedback_screen.dart';
 import 'features/orders/data/repositories/customer_orders_repository.dart';
 import 'features/orders/data/services/customer_order_tracking.dart';
+import 'core/session/customer_session_service.dart';
+import 'core/session/customer_inactivity_guard.dart';
+
+Stream<List<OrderModel>> _watchCurrentSessionOrders(
+  CustomerOrdersRepository repository,
+) async* {
+  final sessionId = await CustomerSessionService.currentSessionId();
+  yield* repository.watchTrackedOrders(
+    tracking: CustomerOrderTracking.forCurrentDevice(sessionId: sessionId),
+  );
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -93,6 +105,11 @@ class MyApp extends StatelessWidget {
     final locale = context.watch<AppLocaleCubit>().state;
     final fontFamily = locale.languageCode == 'ar' ? 'NotoSansArabic' : 'Arimo';
     return MaterialApp(
+      navigatorKey: customerNavigatorKey,
+      navigatorObservers: [CustomerRouteObserver()],
+      builder: (context, child) => CustomerInactivityGuard(
+        child: child ?? const SizedBox.shrink(),
+      ),
       debugShowCheckedModeBanner: false,
       title: 'Goodfood EcoSystem',
       locale: locale,
@@ -117,7 +134,6 @@ class MyApp extends StatelessWidget {
       themeAnimationDuration: Duration.zero,
       routes: {
         '/orders': (context) {
-          final arguments = ModalRoute.of(context)?.settings.arguments;
           final orders = CustomerOrdersRepository(FirebaseEnvironment.store);
           final auth = FirebaseEnvironment.auth;
           return CustomerOrdersScreen(
@@ -139,10 +155,7 @@ class MyApp extends StatelessWidget {
             },
             loadOrders: () => FirebaseEnvironment.useOwnedCustomerOrders
                 ? orders.watchSignedInCustomerOrders(auth)
-                : orders.watchTrackedOrders(
-                    tracking: CustomerOrderTracking.forCurrentDevice(),
-                    extraIds: arguments is List<String> ? arguments : const [],
-                  ),
+                : _watchCurrentSessionOrders(orders),
           );
         },
         '/admin': (context) => AdminView(menu: repository),

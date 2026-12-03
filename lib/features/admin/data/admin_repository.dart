@@ -135,5 +135,8 @@ class AdminRepository implements AdminDataSource {
   Stream<List<OrderModel>> watchOrders() => store
       .collection('orders')
       .snapshots(includeMetadataChanges: true)
-      .map((snapshot) => snapshot.docs.map(OrderModel.fromDocument).toList());
+      .map((snapshot) => snapshot.docs
+          .map(OrderModel.tryFromDocument)
+          .whereType<OrderModel>()
+          .toList());
 }

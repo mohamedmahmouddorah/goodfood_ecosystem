@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/localization/goodfood_localizations.dart';
-import '../../../../core/widgets/language_toggle.dart';
 import '../../../auth/presentation/view_model/auth_cubit.dart';
 import '../../../menu/data/repositories/menu_repository.dart';
 import '../../data/admin_repository.dart';
@@ -138,7 +137,7 @@ class _AdminAccessScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: adminBackground.inTheme(context, LightColors.background),
-    appBar: AppBar(actions: const [LanguageToggle(), AdminLogoutButton()]),
+    appBar: AppBar(actions: const [AdminLogoutButton()]),
     body: Center(
       child: Padding(
         padding: const EdgeInsets.all(24),

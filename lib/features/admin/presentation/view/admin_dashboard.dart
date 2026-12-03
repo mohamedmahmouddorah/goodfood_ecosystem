@@ -1,12 +1,10 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
-import 'package:goodfood_ecosystem/core/widgets/theme_toggle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../core/firebase/firebase_environment.dart';
 
 import '../../../../core/localization/goodfood_localizations.dart';
-import '../../../../core/widgets/language_toggle.dart';
 import '../../../chef_management/presentation/view/chef_management_screen.dart';
 import '../../../customer_order_management/data/models/order_model.dart';
 import '../../../menu/data/repositories/menu_repository.dart';
@@ -14,7 +12,9 @@ import '../../../menu/presentation/view/menu_management_screen.dart';
 import '../../../menu/presentation/widgets/menu_palette.dart';
 import '../view_model/admin_orders_cubit.dart';
 import 'admin_orders_view.dart';
+import 'admin_table_sessions_screen.dart';
 import '../widgets/admin_widgets.dart';
+import '../../../staff_profile/presentation/view/staff_profile_screen.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key, required this.menu});
@@ -59,6 +59,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
             .push(
               MaterialPageRoute<void>(
                 builder: (_) => const ChefManagementScreen(),
+              ),
+            )
+            .then((_) {
+              if (mounted) setState(() => _selectedNavIndex = 0);
+            });
+        break;
+      case 4:
+        Navigator.of(context)
+            .push(
+              MaterialPageRoute<void>(
+                builder: (_) => const StaffProfileScreen(role: 'Admin'),
               ),
             )
             .then((_) {
@@ -142,7 +153,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
           ],
         ),
-        actions: const [ThemeToggle(), LanguageToggle(), AdminLogoutButton()],
+        actions: const [],
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
@@ -175,6 +186,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 'Menu',
               ),
               _buildNavItem(3, Icons.groups_outlined, Icons.groups, 'Chefs'),
+              _buildNavItem(4, Icons.person_outline, Icons.person, 'Profile'),
             ],
           ),
         ),
@@ -270,6 +282,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     'Manage Chefs',
                     Icons.people_outline,
                     const ChefManagementScreen(),
+                  ),
+                  _Action(
+                    'Table Sessions',
+                    Icons.table_chart_outlined,
+                    const AdminTableSessionsScreen(),
                   ),
                 ],
               ),

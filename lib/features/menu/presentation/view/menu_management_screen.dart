@@ -1,5 +1,4 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
-import 'package:goodfood_ecosystem/core/widgets/language_toggle.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -80,7 +79,7 @@ class _MenuManagementView extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               actions: [
-                const LanguageToggle(),
+                
                 if (!compact)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 12),

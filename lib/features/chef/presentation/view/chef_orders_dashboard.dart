@@ -1,11 +1,9 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
-import 'package:goodfood_ecosystem/core/widgets/theme_toggle.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/goodfood_localizations.dart';
-import '../../../../core/widgets/language_toggle.dart';
 import '../../../orders/presentation/widgets/orders_palette.dart';
 import '../../data/repositories/chef_orders_source.dart';
 import '../view_model/chef_orders_cubit.dart';
@@ -13,6 +11,7 @@ import '../view_model/chef_orders_state.dart';
 import '../widgets/chef_order_card.dart';
 import 'chef_order_details_screen.dart';
 import 'chef_order_history_screen.dart';
+import '../../../staff_profile/presentation/view/staff_profile_screen.dart';
 
 class ChefOrdersDashboard extends StatelessWidget {
   const ChefOrdersDashboard({super.key, required this.source});
@@ -84,8 +83,20 @@ class _DashboardBody extends StatelessWidget {
             );
           },
         ),
-        const ThemeToggle(),
-        const LanguageToggle(),
+        IconButton(
+          tooltip: 'My Profile',
+          icon: Icon(
+            Icons.account_circle_outlined,
+            color: Colors.white.inTheme(context, LightColors.text),
+          ),
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => const StaffProfileScreen(role: 'Chef'),
+            ),
+          ),
+        ),
+        
+        
       ],
     ),
     body: SafeArea(
