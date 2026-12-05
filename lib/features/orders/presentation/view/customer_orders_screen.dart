@@ -27,6 +27,7 @@ class CustomerOrdersScreen extends StatelessWidget {
     this.onNotificationsTap,
     this.watchCustomerId,
     this.cancelOrder,
+    this.confirmDelivery,
     this.onRateMeal,
     this.onRateOrder,
   });
@@ -37,6 +38,7 @@ class CustomerOrdersScreen extends StatelessWidget {
   final VoidCallback? onNotificationsTap;
   final Stream<String?> Function()? watchCustomerId;
   final Future<void> Function(String, {String? reason})? cancelOrder;
+  final Future<void> Function(String orderId)? confirmDelivery;
 
   /// Open the rating screen with the Firestore order ID and saved meal ID.
   final void Function(String orderId, String mealId)? onRateMeal;
@@ -61,6 +63,8 @@ class CustomerOrdersScreen extends StatelessWidget {
               onOrderTap ??
               (order) {
                 final cubit = context.read<OrdersCubit>();
+                final customerIds =
+                    confirmDelivery == null ? null : watchCustomerId?.call();
                 Navigator.of(context).push<void>(
                   MaterialPageRoute(
                     builder: (_) => BlocProvider.value(
@@ -68,6 +72,8 @@ class CustomerOrdersScreen extends StatelessWidget {
                       child: CustomerOrderDetailsScreen(
                         orderId: order.docId,
                         onRateMeal: onRateMeal,
+                        customerIds: customerIds,
+                        confirmDelivery: confirmDelivery,
                       ),
                     ),
                   ),

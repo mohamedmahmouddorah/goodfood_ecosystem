@@ -1,12 +1,22 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/firebase/firebase_environment.dart';
+import '../../../../core/localization/goodfood_localizations.dart';
 import '../../../menu/presentation/widgets/meal_image.dart';
 
 class CustomerFeedbackScreen extends StatefulWidget {
-  const CustomerFeedbackScreen({super.key, required this.orderId});
+  const CustomerFeedbackScreen({
+    super.key,
+    required this.orderId,
+    this.store,
+    this.auth,
+  });
   final String orderId;
+  final FirebaseFirestore? store;
+  final FirebaseAuth? auth;
 
   @override
   State<CustomerFeedbackScreen> createState() => _CustomerFeedbackScreenState();
@@ -17,6 +27,8 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
   static const _surface = Color(0xFF061A20);
   static const _gold = Color(0xFFFFB83F);
   final _notes = TextEditingController();
+  FirebaseFirestore get _store => widget.store ?? FirebaseEnvironment.store;
+  FirebaseAuth get _auth => widget.auth ?? FirebaseEnvironment.auth;
   final Map<String, int> _mealRatings = {};
   int _overall = 0;
   bool _loading = true;
@@ -40,23 +52,21 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
 
   Future<void> _loadOrder() async {
     try {
-      final snap = await FirebaseEnvironment.store
-          .collection('orders')
-          .doc(widget.orderId)
-          .get();
+      final snap = await _store.collection('orders').doc(widget.orderId).get();
       if (!snap.exists) throw StateError('Order not found.');
       final data = snap.data()!;
-      if ((data['status']?.toString().trim().toLowerCase() ?? '') != 'delivered') {
+      if ((data['status']?.toString().trim().toLowerCase() ?? '') !=
+          'delivered') {
         throw StateError('Feedback is available after the order is delivered.');
       }
-      final uid = FirebaseEnvironment.auth.currentUser?.uid;
+      final uid = _auth.currentUser?.uid;
       final customerId = data['customerId']?.toString();
       if (uid == null || customerId != uid) {
         throw StateError(
           'Only the customer who placed this order can rate it.',
         );
       }
-      final previousRating = await FirebaseEnvironment.store
+      final previousRating = await _store
           .collection('ratings')
           .doc(widget.orderId)
           .get();
@@ -80,7 +90,7 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
   }
 
   Future<void> _submit() async {
-    if (_saving) return;
+    if (_saving || _alreadyRated) return;
     if (_overall == 0 ||
         _mealRatings.length !=
             _meals
@@ -96,20 +106,17 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
       _error = null;
     });
     try {
-      final uid = FirebaseEnvironment.auth.currentUser?.uid;
+      final uid = _auth.currentUser?.uid;
       final customerId = _order?['customerId']?.toString();
       if (uid == null || customerId != uid) {
         throw StateError(
           'Only the customer who placed this order can submit feedback.',
         );
       }
-      final ratingRef = FirebaseEnvironment.store
-          .collection('ratings')
-          .doc(widget.orderId);
-      final orderRef = FirebaseEnvironment.store
-          .collection('orders')
-          .doc(widget.orderId);
-      await FirebaseEnvironment.store.runTransaction((transaction) async {
+      final ratingRef = _store.collection('ratings').doc(widget.orderId);
+      final orderRef = _store.collection('orders').doc(widget.orderId);
+      final notes = _notes.text.trim();
+      await _store.runTransaction((transaction) async {
         // Re-check ownership and delivery inside the transaction so an order
         // cannot be rated after its state/owner changes while this screen is open.
         final latestOrderSnapshot = await transaction.get(orderRef);
@@ -117,12 +124,15 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
           throw StateError('Order not found.');
         }
         final latestOrder = latestOrderSnapshot.data()!;
-        final latestStatus =
-            latestOrder['status']?.toString().trim().toLowerCase();
+        final latestStatus = latestOrder['status']
+            ?.toString()
+            .trim()
+            .toLowerCase();
         if (latestStatus != 'delivered') {
           throw StateError('Feedback is available only after delivery.');
         }
-        if (latestOrder['customerId']?.toString() != uid) {
+        if (_auth.currentUser?.uid != uid ||
+            latestOrder['customerId']?.toString() != uid) {
           throw StateError(
             'Only the customer who placed this order can submit feedback.',
           );
@@ -141,7 +151,7 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
           'mealRatings': _mealRatings.entries
               .map((e) => {'mealId': e.key, 'rating': e.value})
               .toList(),
-          'notes': _notes.text.trim(),
+          'notes': notes,
           'createdAt': FieldValue.serverTimestamp(),
         });
       });
@@ -321,8 +331,8 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
                         ),
                       ),
                       const SizedBox(height: 22),
-                      Text(
-                        'Any suggestions or comments?',
+                      AppText(
+                        'Tell us about your order',
                         style: TextStyle(
                           color: Colors.white.inTheme(
                             context,
@@ -336,6 +346,7 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
                         controller: _notes,
                         maxLines: 3,
                         maxLength: 500,
+                        maxLengthEnforcement: MaxLengthEnforcement.enforced,
                         style: TextStyle(
                           color: Colors.white.inTheme(
                             context,
@@ -343,7 +354,9 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
                           ),
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Tell us about your experience...',
+                          hintText: context.tr(
+                            'How was your food and service?',
+                          ),
                           hintStyle: TextStyle(
                             color: Colors.blueGrey.inTheme(
                               context,
@@ -497,6 +510,11 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
       5,
       (i) => IconButton(
         padding: EdgeInsets.zero,
+        style: IconButton.styleFrom(
+          minimumSize: Size(compact ? 22 : 42, compact ? 34 : 46),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: EdgeInsets.zero,
+        ),
         constraints: BoxConstraints.tightFor(
           width: compact ? 22 : 42,
           height: compact ? 34 : 46,

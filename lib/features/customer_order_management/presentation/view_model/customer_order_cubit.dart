@@ -188,8 +188,9 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
     List<OrderItemModel> items,
     double sub,
     double tot,
-    double tax,
-  ) async {
+    double tax, {
+    String? notes,
+  }) async {
     if (isClosed || state is PlaceOrderLoadingState) return;
 
     emit(PlaceOrderLoadingState());
@@ -223,6 +224,7 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
         subtotal: sub,
         total: tot,
         clientName: name,
+        notes: notes,
       );
 
       final orderRef = store.collection('orders').doc();

@@ -13,6 +13,53 @@ class CustomerOrdersRepository {
 
   final FirebaseFirestore store;
 
+  Future<void> confirmDelivery(
+    String orderId,
+    FirebaseAuth auth, {
+    bool asAdmin = false,
+  }) async {
+    final user = auth.currentUser;
+    if (user == null ||
+        (asAdmin &&
+            (user.isAnonymous ||
+                (await user.getIdTokenResult()).claims?['admin'] != true))) {
+      throw StateError('Delivery confirmation is not authorized.');
+    }
+
+    final ref = store.collection('orders').doc(orderId);
+    Future<void> confirm() => store.runTransaction((transaction) async {
+      if (asAdmin) {
+        final profile = (await transaction.get(
+          store.collection('users').doc(user.uid),
+        )).data();
+        if (profile?['role'] != 'Admin' || profile?['status'] != 'Active') {
+          throw StateError('Delivery confirmation is not authorized.');
+        }
+      }
+      final order = (await transaction.get(ref)).data();
+      if (order == null ||
+          auth.currentUser?.uid != user.uid ||
+          (!asAdmin && order['customerId'] != user.uid)) {
+        throw StateError('Delivery confirmation is not authorized.');
+      }
+      if (order['status'] == OrderStatus.delivered.name) return;
+      if (order['status'] != OrderStatus.ready.name) {
+        throw StateError('Only ready orders can be delivered.');
+      }
+      transaction.update(ref, {
+        'status': OrderStatus.delivered.name,
+        'deliveredAt': FieldValue.serverTimestamp(),
+      });
+    });
+    try {
+      await confirm();
+    } on FirebaseException catch (error) {
+      if (error.code != 'permission-denied') rethrow;
+      // A concurrent confirmation can win before Firestore reports a conflict.
+      await confirm();
+    }
+  }
+
   Future<void> cancelOrder(
     String orderId,
     FirebaseAuth auth, {

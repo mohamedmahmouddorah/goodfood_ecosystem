@@ -10,6 +10,7 @@ class OrderModel {
   final int tableNo;
   final int noOfGuests;
   final String? clientName;
+  final String? notes;
   final List<OrderItemModel> meals;
   OrderStatus status;
   final double subtotal;
@@ -37,6 +38,7 @@ class OrderModel {
     required this.tableNo,
     required this.noOfGuests,
     this.clientName,
+    this.notes,
     required this.meals,
     this.status = OrderStatus.pending,
     required this.subtotal,
@@ -59,6 +61,7 @@ class OrderModel {
       'table_no': tableNo,
       'no_of_guests': noOfGuests,
       'client_name': clientName,
+      if (notes != null && notes!.trim().isNotEmpty) 'notes': notes,
       'meals': meals.map((meal) => meal.toMap()).toList(),
       'status': status.name,
       'subtotal': subtotal,
@@ -85,6 +88,7 @@ class OrderModel {
       tableNo: data['table_no'],
       noOfGuests: data['no_of_guests'],
       clientName: data['client_name'],
+      notes: data['notes'] is String ? data['notes'] as String : null,
       meals: meals,
       status: OrderStatus.values.byName(data['status']),
       subtotal: (data['subtotal'] as num).toDouble(),

@@ -1,5 +1,6 @@
 // UI labels only. Never use translated values as database enums or identifiers.
 const englishOverrides = {
+  'Chef order notes': 'Order Notes',
   'دي سكرينة جديدة مش مغير النص يصيع': 'Chef workspace',
 };
 
@@ -73,6 +74,20 @@ const arabicMessages = <String, String>{
   'Rate Meal': 'قيّم الوجبة',
   'Remove Meal': 'حذف الوجبة',
   'Cancel Order': 'إلغاء الطلب',
+  "I've Received My Order": 'استلمت الطلب',
+  'Mark as Delivered': 'تأكيد تسليم الطلب',
+  'Rate this order': 'تقييم',
+  'Tell us about your order': 'اكتب رأيك في الطلب',
+  'How was your food and service?': 'إيه رأيك في الأكل والخدمة؟',
+  'Customer Feedback': 'رأي العميل',
+  'Not rated yet': 'لم يتم تقييم الطلب بعد',
+  'Could not load customer feedback.': 'تعذّر تحميل رأي العميل.',
+  'Confirm that this order has been delivered?': 'هل استلمت الطلب؟',
+  'Confirm Delivery': 'تأكيد الاستلام',
+  'Could not confirm delivery. Please try again.':
+      'تعذر تأكيد الاستلام. حاول تاني.',
+  'You do not have permission to confirm delivery.':
+      'مش مسموح بتأكيد استلام الطلب.',
   'Cancel Order?': 'إلغاء الطلب؟',
   'Are you sure you want to cancel this order? This action cannot be undone.':
       'هل أنت متأكد من إلغاء الطلب؟ لا يمكن التراجع عن الإلغاء.',
@@ -208,6 +223,10 @@ const arabicMessages = <String, String>{
   'Table Number': 'رقم الطاولة',
   'Number of Guests': 'عدد الضيوف',
   'Your Name (Optional)': 'اسمك (اختياري)',
+  'Your Name': 'اسمك',
+  'Order Notes': 'ملاحظات على الطلب',
+  'Chef order notes': 'ملاحظات الطلب',
+  'e.g. No onions in the burger': 'مثلاً: من غير بصل في البرجر',
   'Enter table number': 'أدخل رقم الطاولة',
   'Enter your name': 'أدخل اسمك',
   'Table number is required': 'رقم الطاولة مطلوب',

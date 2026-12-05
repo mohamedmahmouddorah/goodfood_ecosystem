@@ -14,6 +14,7 @@ import 'package:goodfood_ecosystem/features/admin/presentation/view/admin_view.d
 import 'package:goodfood_ecosystem/features/chef_management/presentation/view/chef_management_screen.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_model.dart';
 import 'package:goodfood_ecosystem/features/admin/presentation/view/admin_orders_view.dart';
+import 'package:goodfood_ecosystem/features/admin/presentation/view_model/admin_orders_cubit.dart';
 import 'package:goodfood_ecosystem/features/menu/data/repositories/menu_repository.dart';
 import 'package:goodfood_ecosystem/features/menu/data/models/meal_model.dart';
 import 'package:goodfood_ecosystem/features/menu/data/services/menu_remote_service.dart';
@@ -119,6 +120,38 @@ Future<void> _authorize(WidgetTester tester, _AdminSource source) async {
 }
 
 void main() {
+  testWidgets('admin confirms delivery from ready order details', (
+    tester,
+  ) async {
+    final orders = StreamController<List<OrderModel>>();
+    addTearDown(orders.close);
+    final confirmed = <String>[];
+    await tester.pumpWidget(
+      BlocProvider(
+        create: (_) => AdminOrdersCubit(
+          () => orders.stream,
+          confirmDelivery: (id) async => confirmed.add(id),
+        )..load(),
+        child: const MaterialApp(home: AdminOrdersView()),
+      ),
+    );
+    orders.add([_order('GF-DELIVERY', 22, OrderStatus.ready)]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View Details'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Mark as Delivered'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(confirmed, isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm Delivery'));
+    await tester.pumpAndSettle();
+    expect(confirmed, ['GF-DELIVERY']);
+    orders.add([_order('GF-DELIVERY', 22, OrderStatus.delivered)]);
+    await tester.pumpAndSettle();
+    expect(find.text('Delivered'), findsOneWidget);
+    expect(find.text('Mark as Delivered'), findsNothing);
+  });
+
   testWidgets(
     'requires the claim and an active server profile before reading orders',
     (tester) async {

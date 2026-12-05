@@ -13,6 +13,67 @@ class ChefOrdersRepository implements ChefOrdersSource {
   final FirebaseAuth auth;
 
   @override
+  Stream<({num rating, String? notes})?> watchOrderFeedback(String orderId) {
+    _validateId(orderId);
+    final identity = ChefIdentityService(auth: auth, store: store);
+    return identity.watch().materialize().switchMap((event) {
+      if (event is ErrorNotification) {
+        return Stream<({num rating, String? notes})?>.error(
+          event.error,
+          event.stackTrace,
+        );
+      }
+      if (event is! DataNotification<ChefIdentity?>) {
+        return const Stream<({num rating, String? notes})?>.empty();
+      }
+      final chef = event.value;
+      if (chef == null) {
+        return Stream<({num rating, String? notes})?>.error(
+          const ChefAccessDenied(),
+        );
+      }
+      return store
+          .collection('orders')
+          .doc(orderId)
+          .snapshots(includeMetadataChanges: true)
+          .switchMap((doc) {
+            final order = doc.data();
+            if (doc.metadata.isFromCache ||
+                auth.currentUser?.uid != chef.uid ||
+                order?['acceptedByChefId'] != chef.uid ||
+                order?['status'] != OrderStatus.delivered.name) {
+              return Stream<({num rating, String? notes})?>.error(
+                const ChefAccessDenied(),
+              );
+            }
+            return store
+                .collection('ratings')
+                .doc(orderId)
+                .snapshots(includeMetadataChanges: true)
+                .map((doc) {
+                  if (doc.metadata.isFromCache ||
+                      auth.currentUser?.uid != chef.uid) {
+                    throw const ChefAccessDenied();
+                  }
+                  final feedback = doc.data();
+                  final rating = feedback?['overallRating'];
+                  if (rating is! num ||
+                      !rating.isFinite ||
+                      rating < 1 ||
+                      rating > 5) {
+                    return null;
+                  }
+                  final notes = feedback?['notes'];
+                  return (
+                    rating: rating,
+                    notes: notes is String ? notes.trim() : null,
+                  );
+                });
+          });
+    });
+  }
+
+  @override
   Stream<ChefOrderQueues> watch() {
     final identity = ChefIdentityService(auth: auth, store: store);
     // Turn access errors into switch events so an invalidated identity cancels

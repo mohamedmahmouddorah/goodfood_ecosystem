@@ -8,6 +8,7 @@ import '../../../customer_order_management/data/models/order_model.dart';
 import '../../../menu/presentation/widgets/meal_image.dart';
 import '../../../orders/presentation/widgets/order_status_badge.dart';
 import '../../../orders/presentation/widgets/orders_palette.dart';
+import '../../data/repositories/chef_orders_source.dart';
 import '../view_model/chef_orders_cubit.dart';
 import '../view_model/chef_orders_state.dart';
 
@@ -127,6 +128,54 @@ class ChefOrderDetailsScreen extends StatelessWidget {
                   _summary(context, order, cubit.source.assignmentName(order)),
                   const SizedBox(height: 12),
                   _meals(context, order),
+                  if (order.acceptedByChefId == state.queues!.chef.uid &&
+                      (order.notes?.trim().isNotEmpty ?? false)) ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      color: OrdersPalette.surface.inTheme(
+                        context,
+                        LightColors.surface,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(
+                              'Chef order notes',
+                              style: TextStyle(
+                                color: Colors.white.inTheme(
+                                  context,
+                                  LightColors.text,
+                                ),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              order.notes!,
+                              style: TextStyle(
+                                color: Colors.white.inTheme(
+                                  context,
+                                  LightColors.text,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (historyOnly &&
+                      order.status == OrderStatus.delivered &&
+                      order.acceptedByChefId == state.queues!.chef.uid) ...[
+                    const SizedBox(height: 12),
+                    _CustomerFeedback(
+                      key: ValueKey((state.queues!.chef.uid, order.docId)),
+                      source: cubit.source,
+                      orderId: order.docId,
+                    ),
+                  ],
                   if (!historyOnly && (canAccept || canMarkReady)) ...[
                     const SizedBox(height: 20),
                     FilledButton(
@@ -293,4 +342,110 @@ class ChefOrderDetailsScreen extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _CustomerFeedback extends StatefulWidget {
+  const _CustomerFeedback({
+    super.key,
+    required this.source,
+    required this.orderId,
+  });
+
+  final ChefOrdersSource source;
+  final String orderId;
+
+  @override
+  State<_CustomerFeedback> createState() => _CustomerFeedbackState();
+}
+
+class _CustomerFeedbackState extends State<_CustomerFeedback> {
+  late final _feedback = widget.source.watchOrderFeedback(widget.orderId);
+
+  @override
+  Widget build(BuildContext context) {
+    final textColor = Colors.white.inTheme(context, LightColors.text);
+    final muted = OrdersPalette.muted.inTheme(
+      context,
+      LightColors.secondaryText,
+    );
+    final gold = OrdersPalette.gold.inTheme(context, LightColors.goldText);
+    return Card(
+      color: OrdersPalette.surface.inTheme(context, LightColors.surface),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppText(
+              'Customer Feedback',
+              style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            StreamBuilder(
+              stream: _feedback,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return AppText(
+                    'Could not load customer feedback.',
+                    style: TextStyle(color: muted),
+                  );
+                }
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(
+                      color: gold,
+                      strokeWidth: 2,
+                    ),
+                  );
+                }
+                final feedback = snapshot.data;
+                if (feedback == null) {
+                  return AppText(
+                    'Not rated yet',
+                    style: TextStyle(color: muted),
+                  );
+                }
+                final notes = feedback.notes;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: List.generate(5, (index) {
+                            final remaining = feedback.rating - index;
+                            return Icon(
+                              remaining >= 1
+                                  ? Icons.star
+                                  : remaining > 0
+                                  ? Icons.star_half
+                                  : Icons.star_border,
+                              color: gold,
+                              size: 18,
+                            );
+                          }),
+                        ),
+                        Text(
+                          '${feedback.rating.toStringAsFixed(1)}/5',
+                          style: TextStyle(color: textColor),
+                        ),
+                      ],
+                    ),
+                    if (notes != null && notes.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(notes, style: TextStyle(color: textColor)),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

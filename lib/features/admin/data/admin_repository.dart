@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:rxdart/rxdart.dart';
 
 import '../../customer_order_management/data/models/order_model.dart';
+import '../../orders/data/repositories/customer_orders_repository.dart';
 
 abstract interface class AdminDataSource {
   Stream<String?> watchClaimedAdmin({bool refreshToken = false});
@@ -18,6 +19,10 @@ class AdminRepository implements AdminDataSource {
 
   final FirebaseAuth auth;
   final FirebaseFirestore store;
+
+  Future<void> confirmDelivery(String orderId) => CustomerOrdersRepository(
+    store,
+  ).confirmDelivery(orderId, auth, asAdmin: true);
 
   static const _diagnostics =
       kDebugMode && bool.fromEnvironment('ADMIN_ACCESS_DIAGNOSTICS');

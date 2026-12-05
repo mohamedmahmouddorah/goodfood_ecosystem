@@ -636,7 +636,7 @@ class _CheckoutViewState extends State<CheckoutView> {
             ).inTheme(context, LightColors.secondarySurface),
             height: 28,
           ),
-          // Your Name (Optional)
+          // Your Name
           Row(
             children: [
               Icon(
@@ -654,7 +654,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                     AppText(
                       clientName != null && clientName.isNotEmpty
                           ? clientName
-                          : "Your Name (Optional)",
+                          : "Your Name",
                       style: AppFonts.boldSubTitleWhite18
                           .inTheme(context, LightColors.text)
                           .copyWith(fontSize: isSmall ? 13 : 14),
