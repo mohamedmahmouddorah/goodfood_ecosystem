@@ -9,6 +9,7 @@ import '../../../customer_order_management/data/models/order_model.dart';
 import '../../../menu/presentation/widgets/meal_image.dart';
 import '../view_models/orders_cubit.dart';
 import '../view_models/orders_state.dart';
+import '../widgets/delivery_confirmation_button.dart';
 import '../widgets/order_cancellation_reason.dart';
 import '../widgets/order_status_badge.dart';
 import '../widgets/orders_palette.dart';
@@ -18,10 +19,14 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
     super.key,
     required this.orderId,
     this.onRateMeal,
+    this.customerIds,
+    this.confirmDelivery,
   });
 
   final String orderId;
   final void Function(String orderId, String mealId)? onRateMeal;
+  final Stream<String?>? customerIds;
+  final Future<void> Function(String orderId)? confirmDelivery;
 
   @override
   Widget build(BuildContext context) => BlocBuilder<OrdersCubit, OrdersState>(
@@ -45,7 +50,13 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
           ),
           title: const AppText('Order Details'),
         ),
-        body: SafeArea(child: _orderBody(context, state, order)),
+        body: SafeArea(
+          child: StreamBuilder<String?>(
+            stream: customerIds,
+            builder: (context, snapshot) =>
+                _orderBody(context, state, order, snapshot.data),
+          ),
+        ),
       );
     },
   );
@@ -54,6 +65,7 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
     BuildContext context,
     OrdersState state,
     OrderModel? order,
+    String? customerId,
   ) {
     if (state is OrdersErrorState) {
       return Center(child: AppText(state.message));
@@ -64,6 +76,7 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
     if (order == null) {
       return const Center(child: AppText('This order is unavailable.'));
     }
+    final deliver = confirmDelivery;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
@@ -71,6 +84,16 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             _orderInfo(context, order),
+            if (order.status == OrderStatus.ready &&
+                deliver != null &&
+                customerId != null &&
+                customerId == order.customerId)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: DeliveryConfirmationButton(
+                  confirm: () => deliver(order.docId),
+                ),
+              ),
             if (order.status == OrderStatus.canceled) ...[
               const SizedBox(height: 12),
               _card(

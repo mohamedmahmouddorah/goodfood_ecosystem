@@ -2,6 +2,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodfood_ecosystem/features/admin/data/admin_repository.dart';
+import 'package:goodfood_ecosystem/features/orders/data/repositories/customer_orders_repository.dart';
 
 class _Token extends Fake implements IdTokenResult {
   _Token(this.claims);
@@ -45,6 +46,31 @@ class _Auth extends Fake implements FirebaseAuth {
 }
 
 void main() {
+  test('authorized admin and customer share the same delivery write', () async {
+    final store = FakeFirebaseFirestore();
+    final admin = AdminRepository(
+      _Auth(_User('admin', claims: {'admin': true})),
+      store,
+    );
+    final profile = store.collection('users').doc('admin');
+    final ref = store.collection('orders').doc('same-order');
+    await profile.set({'role': 'Admin', 'status': 'Inactive'});
+    await ref.set({'status': 'ready', 'customerId': 'customer', 'total': 25});
+    await expectLater(admin.confirmDelivery(ref.id), throwsStateError);
+    await profile.update({'status': 'Active'});
+    final profileOnly = AdminRepository(_Auth(_User('admin')), store);
+    await expectLater(profileOnly.confirmDelivery(ref.id), throwsStateError);
+    await admin.confirmDelivery(ref.id);
+    final delivered = (await ref.get()).data()!;
+    expect(delivered['status'], 'delivered');
+    expect(delivered['customerId'], 'customer');
+    expect(delivered['total'], 25);
+    await CustomerOrdersRepository(
+      store,
+    ).confirmDelivery(ref.id, _Auth(_User('customer')));
+    expect((await ref.get()).data(), delivered);
+  });
+
   test(
     'refresh picks up a provisioned claim in the existing admin session',
     () async {

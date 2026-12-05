@@ -64,6 +64,54 @@ Future<ChefOrderQueues> waitQueue(
 
 void main() {
   test(
+    'customer delivery updates the customer and assigned chef streams',
+    () async {
+      final store = FakeFirebaseFirestore();
+      final chefAuth = TestAuth('chef'), customerAuth = TestAuth('customer');
+      addTearDown(chefAuth.changes.close);
+      addTearDown(customerAuth.changes.close);
+      await store.collection('users').doc('chef').set({
+        'name': 'Chef',
+        'role': 'Chef',
+        'status': 'Active',
+      });
+      final ref = store.collection('orders').doc('order');
+      await ref.set({...legacyOrder(), 'customerId': 'customer'});
+      final chef = ChefOrdersRepository(store: store, auth: chefAuth);
+      final customer = CustomerOrdersRepository(store);
+      await expectLater(
+        customer.confirmDelivery('order', customerAuth),
+        throwsStateError,
+      );
+      await chef.accept('order');
+      await chef.markReady('order');
+      await expectLater(
+        customer.confirmDelivery('order', chefAuth),
+        throwsStateError,
+      );
+      final customerUpdate = customer
+          .watchOrders(['order'])
+          .firstWhere(
+            (orders) => orders.single.status == OrderStatus.delivered,
+          );
+      final chefUpdate = waitQueue(
+        chef,
+        (queue) =>
+            queue.history.any((order) => order.status == OrderStatus.delivered),
+      );
+      await customer.confirmDelivery('order', customerAuth);
+      expect((await customerUpdate).single.docId, 'order');
+      final queues = await chefUpdate;
+      expect(queues.ready, isEmpty);
+      expect(queues.history.single.status, OrderStatus.delivered);
+      final deliveredAt = (await ref.get()).data()!['deliveredAt'];
+      expect(deliveredAt, isA<Timestamp>());
+      await customer.confirmDelivery('order', customerAuth);
+      expect((await ref.get()).data()!['deliveredAt'], deliveredAt);
+    },
+  );
+
+  test(
     'legacy missing and explicit null fields preserve original serialization',
     () {
       for (final fields in [

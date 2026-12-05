@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/localization/goodfood_localizations.dart';
 import '../../../customer_order_management/data/models/order_model.dart';
 import '../../../menu/presentation/widgets/menu_palette.dart';
+import '../../../orders/presentation/widgets/delivery_confirmation_button.dart';
 import '../view_model/admin_orders_cubit.dart';
 import '../widgets/admin_widgets.dart';
 
@@ -299,10 +300,21 @@ class _OrderDetails extends StatelessWidget {
               );
             }
             final formats = MaterialLocalizations.of(context);
+            final confirmDelivery = context
+                .read<AdminOrdersCubit>()
+                .confirmDelivery;
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 AdminOrderCard(order: order, compact: true),
+                if (order.status == OrderStatus.ready && confirmDelivery != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: DeliveryConfirmationButton(
+                      label: 'Mark as Delivered',
+                      confirm: () => confirmDelivery(order.docId),
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 AdminPanel(
                   child: Column(

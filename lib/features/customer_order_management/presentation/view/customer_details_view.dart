@@ -336,7 +336,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       AppText(
-        'Your Name (Optional)',
+        'Your Name',
         style: AppFonts.boldSubTitleWhite18
             .inTheme(context, LightColors.text)
             .copyWith(fontSize: 18),

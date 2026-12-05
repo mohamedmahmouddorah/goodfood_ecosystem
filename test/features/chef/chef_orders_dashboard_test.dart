@@ -35,6 +35,7 @@ OrderModel order(String id, OrderStatus status) => OrderModel(
 
 // Test-only UI source. It is never used by the production /chef route.
 class ChefFixtureSource implements ChefOrdersSource {
+  Stream<({num rating, String? notes})?> Function(String)? feedback;
   final changes = StreamController<ChefOrderQueues>.broadcast();
   ChefOrderQueues current = ChefOrderQueues(
     chef: const ChefIdentity(uid: 'a', name: 'Chef A'),
@@ -47,6 +48,10 @@ class ChefFixtureSource implements ChefOrdersSource {
   var watches = 0;
   bool conflict = false;
   Completer<void>? hold;
+
+  @override
+  Stream<({num rating, String? notes})?> watchOrderFeedback(String orderId) =>
+      feedback?.call(orderId) ?? Stream.value(null);
 
   @override
   Stream<ChefOrderQueues> watch() => Stream.multi((controller) {
@@ -102,6 +107,69 @@ class ChefFixtureSource implements ChefOrdersSource {
 }
 
 void main() {
+  testWidgets('assigned chef history shows live read-only feedback at 320px', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final feedback = StreamController<({num rating, String? notes})?>();
+    final source = ChefFixtureSource();
+    addTearDown(feedback.close);
+    addTearDown(source.changes.close);
+    final delivered = order('DEL-1', OrderStatus.delivered);
+    source.current = ChefOrderQueues(
+      chef: source.current.chef,
+      incoming: [],
+      active: [],
+      ready: [],
+      history: [
+        OrderModel.fromMap({
+          ...delivered.toMap(),
+          'acceptedByChefId': 'a',
+        }, delivered.meals)..docId = delivered.docId,
+      ],
+    );
+    final requested = <String>[];
+    source.feedback = (id) {
+      requested.add(id);
+      return feedback.stream;
+    };
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: ChefView(source: source),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Order History'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('#DEL-1'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(requested, ['DEL-1']);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    feedback.add(null);
+    await tester.pumpAndSettle();
+    expect(find.text('Not rated yet'), findsOneWidget);
+    expect(find.byIcon(Icons.star), findsNothing);
+    feedback.add((rating: 4, notes: null));
+    await tester.pumpAndSettle();
+    expect(find.text('4.0/5'), findsOneWidget);
+    expect(find.byIcon(Icons.star), findsNWidgets(4));
+    feedback.add((rating: 5, notes: 'Fresh food\nFast service'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fresh food\nFast service'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(FilledButton), findsNothing);
+    feedback.addError(StateError('Permission denied'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not load customer feedback.'), findsOneWidget);
+    expect(find.text('Fresh food\nFast service'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'identity uses Auth UID and rejects inactive, missing and non-chef profiles',
     () {

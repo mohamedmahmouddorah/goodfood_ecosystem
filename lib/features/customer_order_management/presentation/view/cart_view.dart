@@ -23,6 +23,14 @@ class CartView extends StatefulWidget {
 }
 
 class _CartViewState extends State<CartView> {
+  final _notes = TextEditingController();
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final orderCubit = context.read<CustomerOrderCubit>();
@@ -52,6 +60,7 @@ class _CartViewState extends State<CartView> {
           listener: (context, state) async {
             if (ModalRoute.of(context)?.isCurrent == false) return;
             if (state is PlaceOrderSuccessState) {
+              _notes.clear();
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -156,6 +165,9 @@ class _CartViewState extends State<CartView> {
                     ? null
                     : SafeArea(
                         top: false,
+                        minimum: EdgeInsets.only(
+                          bottom: MediaQuery.viewInsetsOf(context).bottom,
+                        ),
                         child: Align(
                           alignment: Alignment.bottomCenter,
                           heightFactor: 1,
@@ -202,6 +214,40 @@ class _CartViewState extends State<CartView> {
                                       child: AppInlineFeedback(orderState.msg),
                                     ),
                                   Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      24,
+                                      12,
+                                      24,
+                                      0,
+                                    ),
+                                    child: TextField(
+                                      controller: _notes,
+                                      minLines: 2,
+                                      maxLines: 4,
+                                      keyboardType: TextInputType.multiline,
+                                      style: AppFonts.subTitle
+                                          .inTheme(context, LightColors.text)
+                                          .copyWith(fontSize: 14),
+                                      decoration: InputDecoration(
+                                        labelText: context.tr('Order Notes'),
+                                        hintText: context.tr(
+                                          'e.g. No onions in the burger',
+                                        ),
+                                        filled: true,
+                                        fillColor: AppColors.cardBackground
+                                            .inTheme(
+                                              context,
+                                              LightColors.surface,
+                                            ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Padding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 24.0,
                                       vertical: 16,
@@ -216,6 +262,7 @@ class _CartViewState extends State<CartView> {
                                                 cartCubit.subTotal,
                                                 cartCubit.total,
                                                 cartCubit.tax,
+                                                notes: _notes.text,
                                               );
                                             },
                                       style: ElevatedButton.styleFrom(

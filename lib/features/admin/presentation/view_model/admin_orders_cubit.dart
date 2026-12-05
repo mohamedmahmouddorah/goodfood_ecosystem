@@ -37,7 +37,10 @@ class AdminOrdersState {
 }
 
 class AdminOrdersCubit extends Cubit<AdminOrdersState> {
-  AdminOrdersCubit(this.watchOrders) : super(const AdminOrdersState());
+  AdminOrdersCubit(this.watchOrders, {this.confirmDelivery})
+    : super(const AdminOrdersState());
+
+  final Future<void> Function(String orderId)? confirmDelivery;
 
   final AdminOrderStream watchOrders;
   StreamSubscription<List<OrderModel>>? _subscription;

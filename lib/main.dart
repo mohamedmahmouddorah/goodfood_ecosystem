@@ -95,6 +95,14 @@ void main() async {
   );
 }
 
+Future<void> openCustomerOrderRating(BuildContext context, String orderId) async {
+  await Navigator.of(context).push<bool>(
+    MaterialPageRoute<bool>(
+      builder: (_) => CustomerFeedbackScreen(orderId: orderId),
+    ),
+  );
+}
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key, required this.repository, required this.cartRepo});
 
@@ -141,18 +149,10 @@ class MyApp extends StatelessWidget {
                 auth.authStateChanges().map((user) => user?.uid),
             cancelOrder: (id, {reason}) =>
                 orders.cancelOrder(id, auth, reason: reason),
-            onRateMeal: (orderId, mealId) => Navigator.of(context).push(
-              MaterialPageRoute<bool>(
-                builder: (_) => CustomerFeedbackScreen(orderId: orderId),
-              ),
-            ),
-            onRateOrder: (orderId) async {
-              await Navigator.of(context).push<bool>(
-                MaterialPageRoute<bool>(
-                  builder: (_) => CustomerFeedbackScreen(orderId: orderId),
-                ),
-              );
-            },
+            confirmDelivery: (id) => orders.confirmDelivery(id, auth),
+            onRateMeal: (orderId, _) =>
+                openCustomerOrderRating(context, orderId),
+            onRateOrder: (orderId) => openCustomerOrderRating(context, orderId),
             loadOrders: () => FirebaseEnvironment.useOwnedCustomerOrders
                 ? orders.watchSignedInCustomerOrders(auth)
                 : _watchCurrentSessionOrders(orders),

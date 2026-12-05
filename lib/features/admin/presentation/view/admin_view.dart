@@ -50,6 +50,10 @@ class _AdminViewState extends State<AdminView> {
         key: ValueKey(snapshot.data),
         watchProfile: () => _repository.watchAdminName(snapshot.data!),
         watchOrders: _repository.watchOrders,
+        confirmDelivery: switch (_repository) {
+          final AdminRepository repository => repository.confirmDelivery,
+          _ => null,
+        },
         menu: widget.menu,
       );
     },
@@ -61,11 +65,13 @@ class _AdminProfile extends StatefulWidget {
     super.key,
     required this.watchProfile,
     required this.watchOrders,
+    required this.confirmDelivery,
     required this.menu,
   });
 
   final Stream<String?> Function() watchProfile;
   final AdminOrderStream watchOrders;
+  final Future<void> Function(String orderId)? confirmDelivery;
   final MenuRepository menu;
 
   @override
@@ -90,7 +96,10 @@ class _AdminProfileState extends State<_AdminProfile> {
       return RepositoryProvider<String>.value(
         value: snapshot.data!,
         child: BlocProvider(
-          create: (_) => AdminOrdersCubit(widget.watchOrders)..load(),
+          create: (_) => AdminOrdersCubit(
+            widget.watchOrders,
+            confirmDelivery: widget.confirmDelivery,
+          )..load(),
           child: _AdminNavigator(menu: widget.menu),
         ),
       );
