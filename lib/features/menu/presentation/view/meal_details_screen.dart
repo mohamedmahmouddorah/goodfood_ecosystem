@@ -92,13 +92,18 @@ class _MealDetailsScreenState extends State<MealDetailsScreen> {
                     children: [
                       const Icon(Icons.shopping_bag_outlined, size: 20),
                       const SizedBox(width: 9),
-                      Text(
-                        meal.isAvailable
-                            ? 'Add to cart  •  \$${price.toStringAsFixed(2)}'
-                            : 'Currently unavailable',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                      Flexible(
+                        child: Text(
+                          meal.isAvailable
+                              ? 'Add to cart  •  \$${price.toStringAsFixed(2)}'
+                              : 'Currently unavailable',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ],

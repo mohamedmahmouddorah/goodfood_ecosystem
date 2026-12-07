@@ -144,10 +144,12 @@ class MealCustomizationPicker extends StatefulWidget {
     super.key,
     required this.meal,
     this.onChanged,
+    this.translate,
   });
 
   final MealModel meal;
   final ValueChanged<MealSelection>? onChanged;
+  final String Function(String)? translate;
 
   @override
   State<MealCustomizationPicker> createState() =>
@@ -204,6 +206,7 @@ class MealCustomizationPickerState extends State<MealCustomizationPicker> {
 
     final textColor = Theme.of(context).colorScheme.onSurface;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    String label(String value) => widget.translate?.call(value) ?? value;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,7 +217,7 @@ class MealCustomizationPickerState extends State<MealCustomizationPicker> {
             children: [
               Expanded(
                 child: Text(
-                  group.name,
+                  label(group.name),
                   style: TextStyle(
                     color: textColor,
                     fontSize: 14,
@@ -232,9 +235,9 @@ class MealCustomizationPickerState extends State<MealCustomizationPicker> {
                     color: MenuPalette.gold.withValues(alpha: .12),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text(
-                    'REQUIRED',
-                    style: TextStyle(
+                  child: Text(
+                    label('REQUIRED'),
+                    style: const TextStyle(
                       color: MenuPalette.gold,
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
@@ -244,7 +247,7 @@ class MealCustomizationPickerState extends State<MealCustomizationPicker> {
                 )
               else
                 Text(
-                  'Optional',
+                  label('Optional'),
                   style: TextStyle(color: muted, fontSize: 11),
                 ),
             ],
@@ -253,7 +256,7 @@ class MealCustomizationPickerState extends State<MealCustomizationPicker> {
             Padding(
               padding: const EdgeInsets.only(top: 3, bottom: 7),
               child: Text(
-                'Choose up to ${group.maxSelections}${group.minSelections > 0 ? ' (minimum ${group.minSelections})' : ''}',
+                label('Choose up to ${group.maxSelections}${group.minSelections > 0 ? ' (minimum ${group.minSelections})' : ''}'),
                 style: TextStyle(color: muted, fontSize: 11),
               ),
             )
@@ -296,7 +299,7 @@ class MealCustomizationPickerState extends State<MealCustomizationPicker> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            option.name,
+                            label(option.name),
                             style: TextStyle(
                               color: textColor,
                               fontSize: 13,
@@ -330,8 +333,10 @@ class MealCustomizationPickerState extends State<MealCustomizationPicker> {
 
 Future<MealSelection?> showMealCustomizationSheet(
   BuildContext context,
-  MealModel meal,
-) async {
+  MealModel meal, {
+  String Function(String)? translate,
+  bool Function(MealSelection)? allowSelection,
+}) async {
   if (meal.customizationGroups.isEmpty) {
     return MealSelection(const {}, meal.price);
   }
@@ -349,9 +354,9 @@ Future<MealSelection?> showMealCustomizationSheet(
       });
 
   MealSelection? selection = MealSelection(defaults, defaultPrice);
-  final notesController = TextEditingController();
-  try {
-    return await showModalBottomSheet<MealSelection>(
+  var note = '';
+  String label(String value) => translate?.call(value) ?? value;
+  return showModalBottomSheet<MealSelection>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
@@ -378,7 +383,7 @@ Future<MealSelection?> showMealCustomizationSheet(
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  'Make it yours',
+                  label('Make it yours'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
@@ -387,6 +392,7 @@ Future<MealSelection?> showMealCustomizationSheet(
                     child: MealCustomizationPicker(
                       key: ValueKey(meal.id),
                       meal: meal,
+                      translate: translate,
                       onChanged: (value) =>
                           setModalState(() => selection = value),
                     ),
@@ -394,27 +400,27 @@ Future<MealSelection?> showMealCustomizationSheet(
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  controller: notesController,
+                  onChanged: (value) => note = value.trim(),
                   minLines: 2,
                   maxLines: 3,
                   maxLength: 160,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Special notes (optional)',
-                    hintText: 'e.g. No onions, sauce on the side...',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: label('Special notes (optional)'),
+                    hintText: label('e.g. No onions, sauce on the side...'),
+                    border: const OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: selection == null ||
+                          (allowSelection != null && !allowSelection(selection!)) ||
                           meal.customizationGroups
                               .where((group) => group.minSelections > 0)
                               .any((group) =>
                                   (selection!.options[group.name] ?? '').split('|').where((v) => v.isNotEmpty).length < group.minSelections)
                       ? null
                       : () {
-                          final note = notesController.text.trim();
                           Navigator.pop(
                             context,
                             MealSelection(
@@ -427,7 +433,7 @@ Future<MealSelection?> showMealCustomizationSheet(
                           );
                         },
                   child: Text(
-                    'Add to Cart  •  \$${(selection?.price ?? meal.price).toStringAsFixed(2)}',
+                    '${label('Add to Cart')}  •  \$${(selection?.price ?? meal.price).toStringAsFixed(2)}',
                   ),
                 ),
               ],
@@ -436,8 +442,5 @@ Future<MealSelection?> showMealCustomizationSheet(
         );
       },
     ),
-    );
-  } finally {
-    notesController.dispose();
-  }
+  );
 }

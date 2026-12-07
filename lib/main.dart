@@ -33,6 +33,9 @@ import 'package:goodfood_ecosystem/features/menu/presentation/view_model/menu_cu
 import 'package:hive_flutter/adapters.dart';
 
 import 'features/menu/data/repositories/menu_repository.dart';
+import 'features/chef_bot/chef_bot_overlay.dart';
+import 'features/chef_bot/chef_order_scope.dart';
+import 'features/chef_bot/chef_session_cache.dart';
 import 'features/menu/data/services/menu_cache_factory.dart';
 import 'features/menu/data/services/menu_remote_service.dart';
 import 'features/menu/presentation/view/menu_screen.dart';
@@ -42,6 +45,8 @@ import 'features/orders/data/repositories/customer_orders_repository.dart';
 import 'features/orders/data/services/customer_order_tracking.dart';
 import 'core/session/customer_session_service.dart';
 import 'core/session/customer_inactivity_guard.dart';
+import 'core/session/table_session_service.dart';
+import 'features/orders/presentation/view_models/orders_cubit.dart';
 
 Stream<List<OrderModel>> _watchCurrentSessionOrders(
   CustomerOrdersRepository repository,
@@ -50,6 +55,40 @@ Stream<List<OrderModel>> _watchCurrentSessionOrders(
   yield* repository.watchTrackedOrders(
     tracking: CustomerOrderTracking.forCurrentDevice(sessionId: sessionId),
   );
+}
+
+/// Bind the existing customer read APIs to the identity that opened this chat.
+/// The chatbot cannot create a login, a table session, or an order lookup.
+OrdersLoader _openChefOrderScope() {
+  final auth = FirebaseEnvironment.auth;
+  final user = auth.currentUser;
+  final uid = user?.uid;
+  final owned = FirebaseEnvironment.useOwnedCustomerOrders;
+  final guest = user?.isAnonymous ?? true;
+  final session = TableSessionService.instance.sessionInfo;
+  final sessionId = session.value.isActive ? session.value.sessionId : null;
+  return ChefOrderScope(
+    customerId: uid,
+    sessionId: sessionId,
+    owned: owned,
+    guest: guest,
+    isCurrent: () =>
+        auth.currentUser?.uid == uid &&
+        (sessionId == null ||
+            session.value.isActive && session.value.sessionId == sessionId),
+    loadOrders: () {
+      final repository = CustomerOrdersRepository(FirebaseEnvironment.store);
+      return owned
+          ? repository.watchCustomerOrders(auth)
+          : repository.watchTrackedOrders(
+              tracking: CustomerOrderTracking.forCurrentDevice(
+                sessionId: sessionId!,
+              ),
+            );
+    },
+    watchIdentity: auth.authStateChanges,
+    sessionChanges: session,
+  ).watch;
 }
 
 void main() async {
@@ -92,35 +131,76 @@ void main() async {
         BlocProvider(create: (_) => localeCubit),
         BlocProvider(create: (_) => ThemeCubit(preferences)),
       ],
-      child: MyApp(repository: repository, cartRepo: cartRepositry),
+      child: MyApp(
+        repository: repository,
+        cartRepo: cartRepositry,
+        chefSessionCache: ChefSessionCache(preferences, () {
+          final uid = FirebaseEnvironment.auth.currentUser?.uid;
+          final table = TableSessionService.instance.sessionInfo.value;
+          return '${uid ?? ''}:${table.isActive ? table.sessionId : ''}';
+        }),
+      ),
     ),
   );
 }
 
-Future<void> openCustomerOrderRating(BuildContext context, String orderId) async {
+Future<void> openCustomerOrderRating(
+  BuildContext context,
+  String orderId,
+) async {
   await Navigator.of(context).push<bool>(
     MaterialPageRoute<bool>(
+      settings: const ChefBotCustomerRoute(),
       builder: (_) => CustomerFeedbackScreen(orderId: orderId),
     ),
   );
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key, required this.repository, required this.cartRepo});
+class MyApp extends StatefulWidget {
+  const MyApp({
+    super.key,
+    required this.repository,
+    required this.cartRepo,
+    this.chefSessionCache,
+  });
 
   final MenuRepository repository;
   final CartRepo cartRepo;
+  final ChefSessionCache? chefSessionCache;
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  final _customerRoutes = CustomerRouteObserver();
+  final _chefBotRoutes = ChefBotRouteObserver();
+
+  @override
+  void dispose() {
+    _chefBotRoutes.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final repository = widget.repository;
+    final cartRepo = widget.cartRepo;
     final locale = context.watch<AppLocaleCubit>().state;
     final fontFamily = locale.languageCode == 'ar' ? 'NotoSansArabic' : 'Arimo';
     return MaterialApp(
       navigatorKey: customerNavigatorKey,
-      navigatorObservers: [CustomerRouteObserver()],
+      navigatorObservers: [_customerRoutes, _chefBotRoutes],
       builder: (context, child) => NotificationSoundListener(
         child: NetworkConnectionGuard(
           child: CustomerInactivityGuard(
-            child: child ?? const SizedBox.shrink(),
+            child: ChefBotOverlay(
+              routes: _chefBotRoutes,
+              repository: repository,
+              createOrderLoader: _openChefOrderScope,
+              sessionCache: widget.chefSessionCache,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         ),
       ),
@@ -176,7 +256,7 @@ class MyApp extends StatelessWidget {
             BlocProvider(create: (context) => MenuCubit(repository)),
             BlocProvider(create: (context) => CartCubit(repo: cartRepo)),
           ],
-          child: CustomerDetailsView(),
+          child: ChefBotCartScope(child: CustomerDetailsView()),
         ),
         '/menu': (context) =>
             MenuScreen(repository: repository, repo: cartRepo),

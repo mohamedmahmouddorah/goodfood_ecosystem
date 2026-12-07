@@ -4,6 +4,7 @@ import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/firebase/firebase_environment.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:goodfood_ecosystem/features/chef_bot/chef_bot_overlay.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -70,6 +71,7 @@ class CustomerOrdersScreen extends StatelessWidget {
                     confirmDelivery == null ? null : watchCustomerId?.call();
                 Navigator.of(context).push<void>(
                   MaterialPageRoute(
+                    settings: const ChefBotCustomerRoute(),
                     builder: (_) => BlocProvider.value(
                       value: cubit,
                       child: CustomerOrderDetailsScreen(

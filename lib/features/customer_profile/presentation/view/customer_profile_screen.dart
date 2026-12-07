@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:goodfood_ecosystem/features/chef_bot/chef_bot_overlay.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:goodfood_ecosystem/core/localization/app_locale_cubit.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
@@ -52,6 +53,7 @@ class CustomerProfileScreen extends StatelessWidget {
     if (cubit == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const ChefBotCustomerRoute(),
         builder: (_) => BlocProvider.value(
           value: cubit,
           child: const CustomerDetailsView(editMode: true),
