@@ -15,6 +15,8 @@ import 'admin_orders_view.dart';
 import 'admin_table_sessions_screen.dart';
 import '../widgets/admin_widgets.dart';
 import '../../../staff_profile/presentation/view/staff_profile_screen.dart';
+import '../../../notifications/data/models/app_notification.dart';
+import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key, required this.menu});
@@ -153,7 +155,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
           ],
         ),
-        actions: const [],
+        actions: const [NotificationBellButton(role: NotificationRole.admin)],
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(

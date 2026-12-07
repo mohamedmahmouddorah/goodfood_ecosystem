@@ -1,4 +1,3 @@
-import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -17,44 +16,6 @@ class AdminTableSessionsScreen extends StatefulWidget {
 }
 
 class _AdminTableSessionsScreenState extends State<AdminTableSessionsScreen> {
-  Timer? _refreshTimer;
-  final Set<String> _closingStaleIds = <String>{};
-
-  // The customer tablet sends a heartbeat every 15s; 3 missed beats = dead.
-  static const Duration _staleAfter = Duration(seconds: 50);
-
-  @override
-  void initState() {
-    super.initState();
-    _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _refreshTimer?.cancel();
-    super.dispose();
-  }
-
-  bool _isFresh(Map<String, dynamic> data) {
-    final activity = data['lastActivityAt'] ?? data['startedAt'];
-    if (activity is! Timestamp) return false;
-    return DateTime.now().difference(activity.toDate()) <= _staleAfter;
-  }
-
-  void _closeStaleSession(
-    QueryDocumentSnapshot<Map<String, dynamic>> document,
-  ) {
-    if (!_closingStaleIds.add(document.id)) return;
-    document.reference.update({
-      'status': 'ended',
-      'endedAt': FieldValue.serverTimestamp(),
-      'endReason': 'stale_session_cleanup',
-    }).catchError((_) {
-      _closingStaleIds.remove(document.id);
-    });
-  }
 
   String _date(dynamic value) {
     if (value is Timestamp) return value.toDate().toLocal().toString();
@@ -113,7 +74,7 @@ class _AdminTableSessionsScreenState extends State<AdminTableSessionsScreen> {
     await FirebaseEnvironment.store.runTransaction((transaction) async {
       final snapshot = await transaction.get(reference);
       final data = snapshot.data();
-      if (data == null || data['status'] != 'active') return;
+      if (data == null || !['active', 'idle'].contains(data['status'])) return;
       transaction.update(reference, {
         'status': 'ended',
         'endedAt': FieldValue.serverTimestamp(),
@@ -124,7 +85,8 @@ class _AdminTableSessionsScreenState extends State<AdminTableSessionsScreen> {
     final confirmed = await reference
         .get(const GetOptions(source: Source.server))
         .timeout(const Duration(seconds: 15));
-    if (confirmed.exists && confirmed.data()?['status'] == 'active') {
+    if (confirmed.exists &&
+        ['active', 'idle'].contains(confirmed.data()?['status'])) {
       throw StateError('the session is still active on the server');
     }
   }
@@ -133,7 +95,7 @@ class _AdminTableSessionsScreenState extends State<AdminTableSessionsScreen> {
   Widget build(BuildContext context) {
     final sessions = FirebaseEnvironment.store
         .collection('table_sessions')
-        .where('status', isEqualTo: 'active')
+        .where('status', whereIn: ['active', 'idle'])
         .snapshots();
 
     return Scaffold(
@@ -160,13 +122,7 @@ class _AdminTableSessionsScreenState extends State<AdminTableSessionsScreen> {
             if (!snapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
-            final allDocs = snapshot.data!.docs;
-            for (final document in allDocs) {
-              if (!_isFresh(document.data())) _closeStaleSession(document);
-            }
-            final docs = allDocs.where((document) {
-              return _isFresh(document.data());
-            }).toList()
+            final docs = snapshot.data!.docs.toList()
               ..sort((a, b) {
                 final aTime = a.data()['startedAt'];
                 final bTime = b.data()['startedAt'];
@@ -215,10 +171,12 @@ class _AdminTableSessionsScreenState extends State<AdminTableSessionsScreen> {
                               color: Colors.green.withOpacity(.14),
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Text(
-                              'ACTIVE',
+                            child: Text(
+                              data['status'] == 'idle' ? 'IDLE' : 'ACTIVE',
                               style: TextStyle(
-                                color: Colors.green,
+                                color: data['status'] == 'idle'
+                                    ? Colors.orange
+                                    : Colors.green,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),

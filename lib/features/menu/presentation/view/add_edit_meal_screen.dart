@@ -60,6 +60,8 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   bool _isSaving = false;
   String? _saveError;
   bool _isUploadingImage = false;
+  bool _isCategoryExpanded = false;
+  final Map<String, Set<String>> _selectedTemplateOptions = {};
 
   bool get _isEditing => widget.meal != null;
 
@@ -97,6 +99,10 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     _category = meal?.category ?? MealCategory.mainCourse;
     if (meal?.customizationConfigured == true) {
       _visibleOptionGroups.addAll(meal!.customizationGroups.map((group) => group.name));
+      for (final group in meal.customizationGroups) {
+        _selectedTemplateOptions[group.name] =
+            group.options.map((option) => option.name).toSet();
+      }
     }
     _isAvailable = meal?.isAvailable ?? true;
   }
@@ -245,42 +251,103 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                       ),
                       const SizedBox(height: 12),
                       _fieldLabel('Category'),
-                      DropdownButtonFormField<MealCategory>(
-                        initialValue: _category,
-                        isExpanded: true,
-                        dropdownColor: MenuPalette.surface.inTheme(
-                          context,
-                          LightColors.surface,
-                        ),
-                        style: _inputTextStyle.inTheme(
-                          context,
-                          LightColors.text,
-                        ),
-                        decoration: _decoration(compact: compact),
-                        iconEnabledColor: MenuPalette.muted.inTheme(
-                          context,
-                          LightColors.secondaryText,
-                        ),
-                        items: MealCategory.values
-                            .map(
-                              (category) => DropdownMenuItem(
-                                value: category,
-                                child: AppText(
-                                  category.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => setState(
+                                () => _isCategoryExpanded = !_isCategoryExpanded,
+                              ),
+                              child: InputDecorator(
+                                decoration: _decoration(compact: compact),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _category.label,
+                                        style: _inputTextStyle.inTheme(
+                                          context,
+                                          LightColors.text,
+                                        ),
+                                      ),
+                                    ),
+                                    Icon(
+                                      _isCategoryExpanded
+                                          ? Icons.keyboard_arrow_up_rounded
+                                          : Icons.keyboard_arrow_down_rounded,
+                                      color: MenuPalette.muted.inTheme(
+                                        context,
+                                        LightColors.secondaryText,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            )
-                            .toList(growable: false),
-                        onChanged: (category) {
-                          if (category != null) {
-                            setState(() {
-                              _category = category;
-                              _visibleOptionGroups.clear();
-                            });
-                          }
-                        },
+                            ),
+                          ),
+                          if (_isCategoryExpanded) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: MenuPalette.surface.inTheme(
+                                  context,
+                                  LightColors.surface,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: MenuPalette.border.inTheme(
+                                    context,
+                                    LightColors.border,
+                                  ),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: .22),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final category in MealCategory.values)
+                                    ListTile(
+                                      dense: true,
+                                      visualDensity: VisualDensity.compact,
+                                      title: Text(
+                                        category.label,
+                                        style: _inputTextStyle.inTheme(
+                                          context,
+                                          LightColors.text,
+                                        ),
+                                      ),
+                                      trailing: category == _category
+                                          ? Icon(
+                                              Icons.check_rounded,
+                                              color: MenuPalette.gold.inTheme(
+                                                context,
+                                                LightColors.goldText,
+                                              ),
+                                            )
+                                          : null,
+                                      onTap: () {
+                                        setState(() {
+                                          _category = category;
+                                          _visibleOptionGroups.clear();
+                                          _selectedTemplateOptions.clear();
+                                          _isCategoryExpanded = false;
+                                        });
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 12),
                       _fieldLabel('Description'),
@@ -466,29 +533,36 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     final groups = _categoryOptionTemplates;
     final muted = MenuPalette.muted.inTheme(context, LightColors.secondaryText);
     final surface = MenuPalette.surface.inTheme(context, LightColors.surface);
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: MenuPalette.border.inTheme(context, LightColors.border)),
+        border: Border.all(
+          color: MenuPalette.border.inTheme(context, LightColors.border),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _fieldLabel('Customer options'),
           Text(
-            'Choose which options customers can see for ${_category.label}.',
+            'Preset choices for ${_category.label}. Enable a group, then choose the exact options customers can select.',
             style: TextStyle(color: muted, fontSize: 12),
           ),
           const SizedBox(height: 8),
-          for (final group in groups)
+          for (final group in groups) ...[
             CheckboxListTile(
               key: ValueKey('customer-option-${_category.key}-${group.name}'),
               value: _visibleOptionGroups.contains(group.name),
               onChanged: (checked) => setState(() {
                 if (checked == true) {
                   _visibleOptionGroups.add(group.name);
+                  _selectedTemplateOptions.putIfAbsent(
+                    group.name,
+                    () => group.options.map((option) => option.name).toSet(),
+                  );
                 } else {
                   _visibleOptionGroups.remove(group.name);
                 }
@@ -496,17 +570,80 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
               dense: true,
               contentPadding: EdgeInsets.zero,
               activeColor: MenuPalette.gold.inTheme(context, LightColors.gold),
-              title: Text(group.name, style: _inputTextStyle.inTheme(context, LightColors.text)),
+              title: Text(
+                group.name,
+                style: _inputTextStyle.inTheme(context, LightColors.text),
+              ),
               subtitle: Text(
-                group.options.map((option) => option.priceAdjustment == 0
-                    ? option.name
-                    : '${option.name} (+${option.priceAdjustment.toStringAsFixed(0)})').join(' • '),
+                '${group.required ? 'Required' : 'Optional'} • ${group.selectionType == MealSelectionType.multiple ? 'Multiple choice' : 'Single choice'}',
                 style: TextStyle(color: muted, fontSize: 11),
               ),
               controlAffinity: ListTileControlAffinity.leading,
             ),
+            if (_visibleOptionGroups.contains(group.name))
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: 42,
+                  end: 4,
+                  bottom: 10,
+                ),
+                child: Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  children: [
+                    for (final option in group.options)
+                      Builder(
+                        builder: (context) {
+                          final selected = (_selectedTemplateOptions[group.name] ??
+                                  group.options.map((o) => o.name).toSet())
+                              .contains(option.name);
+                          return FilterChip(
+                            label: Text(
+                              option.priceAdjustment == 0
+                                  ? option.name
+                                  : '${option.name} (+${option.priceAdjustment.toStringAsFixed(0)})',
+                            ),
+                            selected: selected,
+                            showCheckmark: true,
+                            onSelected: (value) => setState(() {
+                              final choices = _selectedTemplateOptions.putIfAbsent(
+                                group.name,
+                                () => group.options.map((o) => o.name).toSet(),
+                              );
+                              if (value) {
+                                choices.add(option.name);
+                              } else if (choices.length > 1) {
+                                choices.remove(option.name);
+                              }
+                            }),
+                            selectedColor: MenuPalette.gold.withValues(alpha: .18),
+                            backgroundColor: MenuPalette.bg.inTheme(
+                              context,
+                              LightColors.background,
+                            ),
+                            side: BorderSide(
+                              color: selected
+                                  ? MenuPalette.gold.inTheme(context, LightColors.gold)
+                                  : MenuPalette.border.inTheme(context, LightColors.border),
+                            ),
+                            labelStyle: TextStyle(
+                              color: selected
+                                  ? MenuPalette.gold.inTheme(context, LightColors.goldText)
+                                  : _inputTextStyle.color,
+                              fontSize: 11,
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ),
+          ],
           if (groups.isEmpty)
-            Text('No preset options for this category.', style: TextStyle(color: muted)),
+            Text(
+              'No preset options for this category.',
+              style: TextStyle(color: muted),
+            ),
         ],
       ),
     );
@@ -1017,7 +1154,26 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
         localImageName: _localImageName,
         customizationConfigured: true,
         customizationGroups: [
-          ..._categoryOptionTemplates.where((group) => _visibleOptionGroups.contains(group.name)),
+          ..._categoryOptionTemplates
+              .where((group) => _visibleOptionGroups.contains(group.name))
+              .map((group) {
+                final selectedNames = _selectedTemplateOptions[group.name] ??
+                    group.options.map((option) => option.name).toSet();
+                final options = group.options
+                    .where((option) => selectedNames.contains(option.name))
+                    .toList();
+                final minSelections = group.minSelections.clamp(0, options.length).toInt();
+                return MealOptionGroup(
+                  name: group.name,
+                  options: options,
+                  required: group.required && options.isNotEmpty,
+                  selectionType: group.selectionType,
+                  minSelections: minSelections,
+                  maxSelections: group.maxSelections
+                      .clamp(minSelections, options.length)
+                      .toInt(),
+                );
+              }),
           ..._parseAdvancedGroups(_advancedOptionsController.text),
         ],
         ratingAverage: previous?.ratingAverage ?? 0,

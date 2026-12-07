@@ -13,6 +13,8 @@ import '../widgets/delivery_confirmation_button.dart';
 import '../widgets/order_cancellation_reason.dart';
 import '../widgets/order_status_badge.dart';
 import '../widgets/orders_palette.dart';
+import '../../../notifications/data/models/app_notification.dart';
+import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 
 class CustomerOrderDetailsScreen extends StatelessWidget {
   const CustomerOrderDetailsScreen({
@@ -49,6 +51,7 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
             LightColors.text,
           ),
           title: const AppText('Order Details'),
+          actions: const [NotificationBellButton(role: NotificationRole.customer)],
         ),
         body: SafeArea(
           child: StreamBuilder<String?>(

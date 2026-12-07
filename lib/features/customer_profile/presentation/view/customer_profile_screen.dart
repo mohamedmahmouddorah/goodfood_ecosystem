@@ -104,7 +104,7 @@ class CustomerProfileScreen extends StatelessWidget {
                   ),
                   _InfoRow(
                     label: 'Session Status',
-                    trailing: _StatusChip(active: info.isActive),
+                    trailing: _StatusChip(status: info.status),
                   ),
                   _InfoRow(
                     label: 'Session ID',
@@ -307,7 +307,7 @@ class _ProfileHeader extends StatelessWidget {
                     style: TextStyle(color: muted, fontSize: 14),
                   ),
                 const SizedBox(height: 10),
-                _StatusChip(active: info.isActive),
+                _StatusChip(status: info.status),
               ],
             ),
           ),
@@ -318,15 +318,19 @@ class _ProfileHeader extends StatelessWidget {
 }
 
 class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.active});
+  const _StatusChip({required this.status});
 
-  final bool active;
+  final TableSessionStatus status;
 
   @override
   Widget build(BuildContext context) {
-    final color = active
-        ? MenuPalette.success.inTheme(context, LightColors.success)
-        : const Color(0xFFE5645C).inTheme(context, LightColors.error);
+    final active = status == TableSessionStatus.active;
+    final idle = status == TableSessionStatus.idle;
+    final color = idle
+        ? const Color(0xFFE6A23C)
+        : active
+            ? MenuPalette.success.inTheme(context, LightColors.success)
+            : const Color(0xFFE5645C).inTheme(context, LightColors.error);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -345,7 +349,7 @@ class _StatusChip extends StatelessWidget {
           ),
           const SizedBox(width: 7),
           AppText(
-            active ? 'Active' : 'Inactive',
+            active ? 'Active' : idle ? 'Idle' : 'Inactive',
             style: TextStyle(
               color: color,
               fontSize: 12,

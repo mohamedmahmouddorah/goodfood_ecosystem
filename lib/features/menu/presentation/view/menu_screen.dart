@@ -22,6 +22,8 @@ import '../widgets/meal_customization_picker.dart';
 import '../../../customer_profile/presentation/view/customer_profile_screen.dart';
 import 'meal_details_screen.dart';
 import '../../../orders/presentation/navigation/customer_orders_navigation.dart';
+import '../../../notifications/data/models/app_notification.dart';
+import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 import 'menu_management_screen.dart';
 
 class MenuScreen extends StatelessWidget {
@@ -550,16 +552,16 @@ class _MenuFilters extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            PopupMenuButton<String>(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 520;
+            final category = PopupMenuButton<String>(
               tooltip: 'Choose category',
               position: PopupMenuPosition.under,
               offset: const Offset(0, 8),
-              constraints: const BoxConstraints(
-                minWidth: 190,
-                maxWidth: 230,
+              constraints: BoxConstraints(
+                minWidth: compact ? constraints.maxWidth : 190,
+                maxWidth: compact ? constraints.maxWidth : 230,
                 maxHeight: 270,
               ),
               color: surface,
@@ -578,23 +580,15 @@ class _MenuFilters extends StatelessWidget {
                 }
               },
               itemBuilder: (context) => [
-                _categoryMenuItem(
-                  value: 'all',
-                  label: 'All categories',
-                  selected: selectedCategory == null,
-                  gold: gold,
-                  muted: muted,
-                ),
+                _categoryMenuItem(value: 'all', label: 'All categories',
+                  selected: selectedCategory == null, gold: gold, muted: muted),
                 ...MealCategory.values.map((category) => _categoryMenuItem(
-                  value: category.name,
-                  label: category.label,
-                  selected: selectedCategory == category,
-                  gold: gold,
-                  muted: muted,
-                )),
+                  value: category.name, label: category.label,
+                  selected: selectedCategory == category, gold: gold, muted: muted)),
               ],
               child: Container(
-                constraints: const BoxConstraints(maxWidth: 165),
+                width: compact ? constraints.maxWidth : null,
+                constraints: BoxConstraints(maxWidth: compact ? constraints.maxWidth : 190),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                 decoration: BoxDecoration(
                   color: surface, borderRadius: BorderRadius.circular(12),
@@ -611,29 +605,47 @@ class _MenuFilters extends StatelessWidget {
                   Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: muted),
                 ]),
               ),
-            ),
-            const SizedBox(width: 10),
-            Container(width: 1, height: 30, color: border),
-            const SizedBox(width: 10),
-            Icon(Icons.star_rounded, color: const Color(0xFFFFB83F), size: 18),
-            const SizedBox(width: 5),
-            AppText('Rating', style: TextStyle(
-              color: muted, fontSize: 12, fontWeight: FontWeight.w600,
-            )),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
+            );
+            final ratings = Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _RatingOption(label: 'Any', value: 0, selected: minimumRating, onTap: onRatingChanged),
+                _RatingOption(label: '3.0+', value: 3, selected: minimumRating, onTap: onRatingChanged),
+                _RatingOption(label: '4.0+', value: 4, selected: minimumRating, onTap: onRatingChanged),
+                _RatingOption(label: '4.5+', value: 4.5, selected: minimumRating, onTap: onRatingChanged),
+              ],
+            );
+            if (compact) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _RatingOption(label: 'Any', value: 0, selected: minimumRating, onTap: onRatingChanged),
-                  _RatingOption(label: '3.0+', value: 3, selected: minimumRating, onTap: onRatingChanged),
-                  _RatingOption(label: '4.0+', value: 4, selected: minimumRating, onTap: onRatingChanged),
-                  _RatingOption(label: '4.5+', value: 4.5, selected: minimumRating, onTap: onRatingChanged),
+                  SizedBox(width: double.infinity, child: category),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Icon(Icons.star_rounded, color: const Color(0xFFFFB83F), size: 18),
+                    const SizedBox(width: 5),
+                    AppText('Rating', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600)),
+                  ]),
+                  const SizedBox(height: 7),
+                  ratings,
                 ],
-              ),
-            ),
-          ],
+              );
+            }
+            return Row(
+              children: [
+                category,
+                const SizedBox(width: 10),
+                Container(width: 1, height: 30, color: border),
+                const SizedBox(width: 10),
+                Icon(Icons.star_rounded, color: const Color(0xFFFFB83F), size: 18),
+                const SizedBox(width: 5),
+                AppText('Rating', style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(width: 8),
+                Expanded(child: ratings),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -736,7 +748,8 @@ class _MenuHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              _CartButton(),
+              const NotificationBellButton(role: NotificationRole.customer),
+              const _CartButton(),
             ],
           );
         }
@@ -792,8 +805,7 @@ class _MenuHeader extends StatelessWidget {
                 ],
               ),
             ),
-            
-            
+            const NotificationBellButton(role: NotificationRole.customer),
             const _CartButton(),
           ],
         );

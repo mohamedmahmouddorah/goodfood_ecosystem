@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_model.dart';
+import 'package:goodfood_ecosystem/features/notifications/presentation/widgets/notification_sound_listener.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/firebase/firebase_environment.dart';
 import 'core/theme/app_theme.dart';
@@ -116,9 +117,11 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       navigatorKey: customerNavigatorKey,
       navigatorObservers: [CustomerRouteObserver()],
-      builder: (context, child) => NetworkConnectionGuard(
-        child: CustomerInactivityGuard(
-          child: child ?? const SizedBox.shrink(),
+      builder: (context, child) => NotificationSoundListener(
+        child: NetworkConnectionGuard(
+          child: CustomerInactivityGuard(
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
       debugShowCheckedModeBanner: false,

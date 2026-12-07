@@ -14,6 +14,8 @@ import '../../data/repositories/customer_orders_repository.dart';
 import '../view_models/orders_cubit.dart';
 import '../view_models/orders_state.dart';
 import '../widgets/order_card.dart';
+import '../../../notifications/data/models/app_notification.dart';
+import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 import '../widgets/orders_palette.dart';
 import 'customer_order_details_screen.dart';
 
@@ -519,14 +521,9 @@ class _OrdersViewState extends State<_OrdersView> {
               ),
               
               
-              IconButton(
-                tooltip: context.tr(
-                  widget.onNotificationsTap == null
-                      ? 'Notifications unavailable'
-                      : 'Notifications',
-                ),
+              NotificationBellButton(
+                role: NotificationRole.customer,
                 onPressed: widget.onNotificationsTap,
-                icon: const Icon(Icons.notifications_none_rounded),
               ),
             ],
           ),

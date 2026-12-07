@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import '../firebase/firebase_environment.dart';
 import 'customer_session_service.dart';
 
-enum TableSessionStatus { none, active, ended }
+enum TableSessionStatus { none, active, idle, ended }
 
 /// Immutable snapshot of the customer's table session, as last confirmed by
 /// Firestore. UI must read this instead of caching session state locally.
@@ -34,7 +34,9 @@ class TableSessionInfo {
   final String? customerName;
   final int? guests;
 
-  bool get isActive => status == TableSessionStatus.active;
+  bool get isActive =>
+      status == TableSessionStatus.active || status == TableSessionStatus.idle;
+  bool get isIdle => status == TableSessionStatus.idle;
 
   static const _keep = Object();
 
@@ -71,9 +73,11 @@ class TableSessionService {
 
   static final TableSessionService instance = TableSessionService._();
 
-  // Test setting: 30 seconds. Switch to Duration(minutes: 3) for production.
-  static const idleDuration = Duration(seconds: 30);
-  static const warningDuration = Duration(seconds: 30);
+  // Production inactivity policy: warn before closing an empty session;
+  // after a delivered order, keep the dining session idle for 30 minutes.
+  static const idleDuration = Duration(minutes: 5);
+  static const postDeliveryGrace = Duration(minutes: 30);
+  static const activeOrderRecheck = Duration(seconds: 5);
 
   FirebaseFirestore get _store => FirebaseEnvironment.store;
   FirebaseAuth get _auth => FirebaseEnvironment.auth;
@@ -85,7 +89,6 @@ class TableSessionService {
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _sessionSub;
   GlobalKey<NavigatorState>? _navigatorKey;
   bool _ending = false;
-  bool _warningVisible = false;
   DateTime? _lastActivityWriteAt;
   Timer? _listenerRetryTimer;
   Timer? _heartbeatTimer;
@@ -145,7 +148,7 @@ class TableSessionService {
           .collection('table_sessions')
           .doc(sessionId)
           .get();
-      if (own.exists && own.data()?['status'] != 'active') {
+      if (own.exists && !['active', 'idle'].contains(own.data()?['status'])) {
         effectiveId = await CustomerSessionService.startNewSession();
       }
     } catch (_) {}
@@ -158,7 +161,7 @@ class TableSessionService {
 
     for (final document in existing.docs) {
       if (document.id != effectiveId &&
-          document.data()['status'] == 'active') {
+          ['active', 'idle'].contains(document.data()['status'])) {
         await document.reference.update({
           'status': 'ended',
           'endedAt': FieldValue.serverTimestamp(),
@@ -182,7 +185,6 @@ class TableSessionService {
     _sessionId = effectiveId;
     _tableNo = tableNo;
     _ending = false;
-    _warningVisible = false;
     _lastActivityWriteAt = null;
     _listenerRetries = 0;
 
@@ -268,7 +270,8 @@ class TableSessionService {
       }
       return;
     }
-    if (data['status'] != 'active') {
+    final remoteStatus = data['status']?.toString();
+    if (remoteStatus != 'active' && remoteStatus != 'idle') {
       unawaited(_finishFromRemote(reason: data['endReason'] as String?));
       return;
     }
@@ -276,7 +279,9 @@ class TableSessionService {
     if (tableNo != null) _tableNo = tableNo;
     final current = sessionInfo.value;
     sessionInfo.value = current.copyWith(
-      status: TableSessionStatus.active,
+      status: remoteStatus == 'idle'
+          ? TableSessionStatus.idle
+          : TableSessionStatus.active,
       tableNo: tableNo,
       startedAt: _toDate(data['startedAt']),
       lastActivityAt: _toDate(data['lastActivityAt']),
@@ -316,8 +321,21 @@ class TableSessionService {
 
   /// Called by the app-level activity listener while a customer session is active.
   void registerActivity() {
-    if (!hasActiveSession || _ending || _warningVisible) return;
+    if (!hasActiveSession || _ending) return;
     _resetIdleTimer();
+    if (sessionInfo.value.isIdle) {
+      sessionInfo.value = sessionInfo.value.copyWith(
+        status: TableSessionStatus.active,
+        lastActivityAt: DateTime.now(),
+      );
+      final id = _sessionDocumentId;
+      if (id != null) {
+        unawaited(_store.collection('table_sessions').doc(id).update({
+          'status': 'active',
+          'lastActivityAt': FieldValue.serverTimestamp(),
+        }));
+      }
+    }
     _writeLastActivity();
   }
 
@@ -346,66 +364,123 @@ class TableSessionService {
     _idleTimer = Timer(idleDuration, _showIdleWarning);
   }
 
-  void _showIdleWarning() {
-    if (!hasActiveSession || _ending || _warningVisible) return;
+  Future<void> _showIdleWarning() async {
+    if (!hasActiveSession || _ending) return;
 
-    final context = _navigatorKey?.currentState?.overlay?.context;
-    if (context == null) {
-      _resetIdleTimer();
-      return;
-    }
+    final sessionId = _sessionId;
+    if (sessionId == null) return;
 
-    _warningVisible = true;
-    var secondsLeft = warningDuration.inSeconds;
-    Timer? countdown;
+    try {
+      final orders = await _store
+          .collection('orders')
+          .where('sessionId', isEqualTo: sessionId)
+          .get(const GetOptions(source: Source.server));
+      if (!hasActiveSession || _ending || _sessionId != sessionId) return;
 
-    showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          countdown ??= Timer.periodic(const Duration(seconds: 1), (timer) {
-            if (secondsLeft <= 1) {
-              timer.cancel();
-              Navigator.of(dialogContext, rootNavigator: true).pop(false);
-            } else {
-              secondsLeft--;
-              setDialogState(() {});
-            }
+      var hasActiveOrder = false;
+      var hasDeliveredOrder = false;
+      var hasUnknownStatus = false;
+      DateTime? latestDeliveredAt;
+
+      for (final document in orders.docs) {
+        final data = document.data();
+        final status = data['status']?.toString().toLowerCase();
+        if (status == 'pending' || status == 'preparing' || status == 'ready') {
+          hasActiveOrder = true;
+        } else if (status == 'delivered') {
+          hasDeliveredOrder = true;
+          final value = data['deliveredAt'];
+          final deliveredAt = value is Timestamp ? value.toDate() : null;
+          if (deliveredAt != null &&
+              (latestDeliveredAt == null || deliveredAt.isAfter(latestDeliveredAt))) {
+            latestDeliveredAt = deliveredAt;
+          }
+        } else if (status != 'canceled') {
+          hasUnknownStatus = true;
+        }
+      }
+
+      if (hasActiveOrder || hasUnknownStatus) {
+        _idleTimer?.cancel();
+        _idleTimer = Timer(activeOrderRecheck, _showIdleWarning);
+        return;
+      }
+
+      if (hasDeliveredOrder) {
+        final lastActivity = sessionInfo.value.lastActivityAt;
+        final idleSince = latestDeliveredAt == null
+            ? lastActivity
+            : (lastActivity != null && lastActivity.isAfter(latestDeliveredAt)
+                ? lastActivity
+                : latestDeliveredAt);
+        final deliveredIdleFor = idleSince == null
+            ? postDeliveryGrace
+            : DateTime.now().difference(idleSince);
+        final remaining = postDeliveryGrace - deliveredIdleFor;
+        if (remaining > Duration.zero) {
+          _idleTimer?.cancel();
+          _idleTimer = Timer(remaining, _showIdleWarning);
+          return;
+        }
+        // Delivered is the end of the order, not the dining session.
+        // Keep the session open and mark it idle until the customer acts
+        // again or the admin explicitly ends it.
+        final id = _sessionDocumentId;
+        if (id != null) {
+          await _store.collection('table_sessions').doc(id).update({
+            'status': 'idle',
+            'idleAt': FieldValue.serverTimestamp(),
           });
+        }
+        if (!hasActiveSession || _ending) return;
+        sessionInfo.value = sessionInfo.value.copyWith(
+          status: TableSessionStatus.idle,
+        );
+        _idleTimer?.cancel();
+        _idleTimer = null;
+        return;
+      }
 
-          return AlertDialog(
-            title: const Text('Are you still there?'),
-            content: Text(
-              'Your session will end in $secondsLeft seconds due to inactivity.',
+      // No orders, or all orders were canceled: warn the customer first.
+      // The customer can continue the session or end it immediately.
+      final navigator = _navigatorKey?.currentState;
+      final context = navigator?.overlay?.context;
+      if (context == null || !context.mounted) {
+        await endSession(reason: 'idle_timeout');
+        return;
+      }
+      final keepOpen = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Are you still there?'),
+          content: const Text(
+            'There are no active orders. Your dining session is about to close. '
+            'Would you like to continue?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('End session'),
             ),
-            actions: [
-              FilledButton(
-                onPressed: () =>
-                    Navigator.of(dialogContext, rootNavigator: true).pop(true),
-                child: const Text('Continue'),
-              ),
-            ],
-          );
-        },
-      ),
-    ).then((shouldContinue) async {
-      countdown?.cancel();
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Continue session'),
+            ),
+          ],
+        ),
+      );
       if (!hasActiveSession || _ending) return;
-
-      _warningVisible = false;
-      if (shouldContinue == true) {
+      if (keepOpen == true) {
         registerActivity();
       } else {
         await endSession(reason: 'idle_timeout');
       }
-    }).catchError((_) {
-      countdown?.cancel();
-      if (hasActiveSession && !_ending) {
-        _warningVisible = false;
-        _resetIdleTimer();
-      }
-    });
+    } catch (_) {
+      // If order state cannot be verified, fail safe and keep the session open.
+      _idleTimer?.cancel();
+      _idleTimer = Timer(activeOrderRecheck, _showIdleWarning);
+    }
   }
 
   /// Ends the customer session only. Existing orders remain untouched.
@@ -459,8 +534,7 @@ class TableSessionService {
       _sessionDocumentId = null;
       _sessionId = null;
       _tableNo = null;
-      _warningVisible = false;
-      _lastActivityWriteAt = null;
+        _lastActivityWriteAt = null;
 
       await CustomerSessionService.endCurrentSession();
 
@@ -491,7 +565,7 @@ class TableSessionService {
       if (id == null || _ending) return;
       try {
         await _store.collection('table_sessions').doc(id).update({
-          'lastActivityAt': FieldValue.serverTimestamp(),
+          'lastHeartbeatAt': FieldValue.serverTimestamp(),
         });
       } catch (_) {}
     });

@@ -5,6 +5,7 @@ import 'package:rxdart/rxdart.dart';
 
 import '../../../customer_order_management/data/models/order_model.dart';
 import '../services/customer_order_tracking.dart';
+import '../../../notifications/data/services/notifications_service.dart';
 
 /// Live queries for owned and legacy device-tracked orders.
 /// Firestore rules, never local IDs, enforce authorization.
@@ -28,6 +29,7 @@ class CustomerOrdersRepository {
         asAdmin && (await user.getIdTokenResult()).claims?['admin'] == true;
 
     final ref = store.collection('orders').doc(orderId);
+    var changed = false;
     Future<void> confirm() => store.runTransaction((transaction) async {
       if (asAdmin) {
         final profile = (await transaction.get(
@@ -55,6 +57,7 @@ class CustomerOrdersRepository {
         'status': OrderStatus.delivered.name,
         'deliveredAt': FieldValue.serverTimestamp(),
       });
+      changed = true;
     });
     try {
       await confirm();
@@ -62,6 +65,13 @@ class CustomerOrdersRepository {
       if (error.code != 'permission-denied') rethrow;
       // A concurrent confirmation can win before Firestore reports a conflict.
       await confirm();
+    }
+    if (changed) {
+      final updated = await ref.get();
+      if (updated.exists) {
+        await NotificationsService(store: store, auth: auth)
+            .notifyOrderDelivered(OrderModel.fromDocument(updated));
+      }
     }
   }
 
@@ -106,6 +116,11 @@ class CustomerOrdersRepository {
         if (trimmedReason.isNotEmpty) 'cancellationReason': trimmedReason,
       });
     });
+    final updated = await ref.get();
+    if (updated.exists) {
+      await NotificationsService(store: store, auth: auth)
+          .notifyOrderCanceled(OrderModel.fromDocument(updated), reason: trimmedReason);
+    }
   }
 
   /// Server rules enforce ownership. Identity events first clear the old UI.

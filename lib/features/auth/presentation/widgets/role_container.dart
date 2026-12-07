@@ -68,11 +68,11 @@ class RoleContainer extends StatelessWidget {
                     children: [
                       Text(
                         context.tr(isCustomer ? 'Customer' : 'Staff Member'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        maxLines: 2,
+                        softWrap: true,
                         style: const TextStyle(
                           color: Color(0xFFF5F7F6),
-                          fontSize: 20,
+                          fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -80,7 +80,7 @@ class RoleContainer extends StatelessWidget {
                       Text(
                         context.tr(desc),
                         maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
+                        softWrap: true,
                         style: const TextStyle(
                           color: Color(0xFFA7B2AF),
                           fontSize: 13,

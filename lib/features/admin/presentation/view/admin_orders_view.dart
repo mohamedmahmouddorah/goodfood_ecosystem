@@ -6,6 +6,8 @@ import '../../../../core/localization/goodfood_localizations.dart';
 import '../../../customer_order_management/data/models/order_model.dart';
 import '../../../menu/presentation/widgets/menu_palette.dart';
 import '../../../orders/presentation/widgets/delivery_confirmation_button.dart';
+import '../../../notifications/data/models/app_notification.dart';
+import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 import '../view_model/admin_orders_cubit.dart';
 import '../widgets/admin_widgets.dart';
 
@@ -80,7 +82,7 @@ class _AdminOrdersViewState extends State<AdminOrdersView> {
     appBar: AppBar(
       title: AppText(widget.kitchenOnly ? 'Kitchen Overview' : 'Manage Orders'),
       backgroundColor: adminBackground.inTheme(context, LightColors.background),
-      
+      actions: const [NotificationBellButton(role: NotificationRole.admin)],
     ),
     body: AdminPageWidth(
       child: Column(
@@ -258,7 +260,7 @@ class AdminOrderCard extends StatelessWidget {
                 TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => _OrderDetails(orderId: order.docId),
+                      builder: (_) => AdminOrderDetailsScreen(orderId: order.docId),
                     ),
                   ),
                   child: const AppText('View Details'),
@@ -272,8 +274,8 @@ class AdminOrderCard extends StatelessWidget {
   }
 }
 
-class _OrderDetails extends StatelessWidget {
-  const _OrderDetails({required this.orderId});
+class AdminOrderDetailsScreen extends StatelessWidget {
+  const AdminOrderDetailsScreen({super.key, required this.orderId});
   final String orderId;
 
   @override

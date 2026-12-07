@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/goodfood_localizations.dart';
 import '../../../orders/presentation/widgets/orders_palette.dart';
+import '../../../notifications/data/models/app_notification.dart';
+import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 import '../../data/repositories/chef_orders_source.dart';
 import '../view_model/chef_orders_cubit.dart';
 import '../view_model/chef_orders_state.dart';
@@ -67,6 +69,7 @@ class _DashboardBody extends StatelessWidget {
         ],
       ),
       actions: [
+        const NotificationBellButton(role: NotificationRole.chef),
         IconButton(
           tooltip: context.tr('Order History'),
           icon: const Icon(Icons.history_rounded),
