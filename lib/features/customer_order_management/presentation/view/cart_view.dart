@@ -2,6 +2,7 @@ import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:goodfood_ecosystem/features/chef_bot/chef_bot_overlay.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:goodfood_ecosystem/core/constants/app_colors.dart';
 import 'package:goodfood_ecosystem/core/constants/app_fonts.dart';
@@ -64,6 +65,7 @@ class _CartViewState extends State<CartView> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
+                  settings: const ChefBotCustomerRoute(),
                   builder: (_) => MultiBlocProvider(
                     providers: [
                       BlocProvider.value(

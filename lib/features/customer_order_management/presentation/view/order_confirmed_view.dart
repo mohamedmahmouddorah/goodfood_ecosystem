@@ -4,6 +4,7 @@ import 'package:goodfood_ecosystem/core/firebase/firebase_environment.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:goodfood_ecosystem/features/chef_bot/chef_bot_overlay.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:goodfood_ecosystem/core/constants/app_colors.dart';
 import 'package:goodfood_ecosystem/core/constants/app_fonts.dart';
@@ -48,6 +49,7 @@ class OrderConfirmedView extends StatelessWidget {
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
+        settings: const ChefBotCustomerRoute(),
         builder: (_) => BlocProvider(
           create: (_) => newOrderCubit,
           child: MenuScreen(repository: menuRepo, repo: cRepo),

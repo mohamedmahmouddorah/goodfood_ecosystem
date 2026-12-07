@@ -5,6 +5,172 @@ const englishOverrides = {
 };
 
 const arabicMessages = <String, String>{
+  // Chef Bot
+  'Fagla': 'فجله',
+  'Open Fagla': 'افتح فجله',
+  'Your chef at the table': 'شيفك على الترابيزة',
+  'Pick my meal': 'ظبطني يا فجله',
+  'Recommend food': 'رشحلي أكلة',
+  'Budget: 200 EGP': 'معايا 200 جنيه',
+  'I have a budget': 'معايا ميزانية معينة',
+  'Something filling': 'حاجة تشبع',
+  'Any food': 'أي أكل',
+  'Try other categories': 'جرب أنواع أكل تانية',
+  'Raise the budget': 'زود الميزانية',
+  'First meal details': 'تفاصيل أول وجبة',
+  'Add first meal to cart': 'ضيف أول وجبة للسلة',
+  'Retry menu': 'حاول تحمل المنيو تاني',
+  'Which type of food would you prefer?': 'طيب تحب أدوّرلك على نوع أكل إيه؟',
+  'There are no available meals in that category.':
+      'النوع ده مفيهوش وجبات متاحة دلوقتي.',
+  'I’ve run out of picks with those filters. Want to browse the menu or adjust your budget?':
+      'الاختيارات بالشروط دي خلصت. تحب تتفرج على المنيو أو تغيّر الميزانية؟',
+  'No new meals in that category.': 'مفيش وجبات جديدة من النوع ده.',
+  'I found matching meals, but none fit your total budget.':
+      'لقيت وجبات مناسبة لذوقك، بس ولا واحدة في حدود الميزانية للعدد ده.',
+  'There are no new matches. Try another category or change your budget.':
+      'مفيش اختيارات جديدة بالشروط دي. جرّب نوع أكل تاني أو غيّر الميزانية.',
+  'I found options in other categories with the same preferences and budget.':
+      'لقيتلك اختيارات من أنواع تانية في نفس الميزانية وعلى نفس تفضيلاتك.',
+  'I found options in other categories. Each pick is one item per person. The prices below include the minimum required options. Extras and checkout fees may change the total.':
+      'لقيتلك اختيارات من أنواع تانية. كل اقتراح وجبة لكل واحد، والسعر شامل أقل تكلفة للاختيارات الإلزامية. الإضافات ورسوم الدفع ممكن تغيّر الإجمالي.',
+  'Budget: 500 EGP': 'معايا 500 جنيه',
+  'Track my orders': 'تابع أوردراتي',
+  'Show alternatives': 'هات غيره',
+  'Cheapest option': 'أرخص حاجة',
+  'Browse menu': 'عرض المنيو',
+  'Here are the menu categories I found. Which one sounds good?':
+      'دي أنواع الأكل اللي لقيتها في المنيو. نفسك في إيه منها؟',
+  'My Orders': 'طلباتي',
+  'Cart help': 'السلة',
+  'Order status': 'حالة الطلب',
+  'Order details': 'تفاصيل الطلب',
+  'Just me': 'لوحدي',
+  'Two people': 'إحنا اتنين',
+  'Three people': 'إحنا تلاتة',
+  'You choose': 'اختار إنت',
+  'Let’s sort dinner. What’s the budget, and how many people are eating?':
+      'على عيني! معاكوا كام وهنأكل كام واحد؟',
+  'What’s the total meal budget?': 'هندور في حدود كام للكل؟',
+  'Got the budget. How many people are eating?': 'الميزانية معايا. هنأكل كام واحد؟',
+  'What do you fancy: burgers, pizza, or shall I pick?':
+      'تحبوا برجر ولا بيتزا، ولا أختارلكوا أنا؟',
+  'What are you in the mood for?': 'طب ما تقول كده من بدري! نفسك في إيه؟',
+  'Hungry? Let’s fix that. Something light or a full meal?':
+      'كده الكلام! حاجة خفيفة ولا وجبة تشبع؟',
+  'I’d start with these picks from the menu.': 'طب بص، دي اختيارات أبدأ بيها من المنيو.',
+  'These caught my eye on the menu.': 'دي حاجات لفتت نظري في المنيو.',
+  'I found these within your meal budget. Extras and checkout fees may change what you pay.':
+      'لقيتلك دول في حدود الميزانية. الإضافات ورسوم الدفع ممكن تغيّر الحساب.',
+  'Here are some different options from the menu.': 'ولا يهمك، شوف الاختيارات دي.',
+  'Let’s try another round of picks.': 'حاضر، نجرّب اختيارات تانية من المنيو.',
+  'Give me a starting point: something light, a type of food, or a budget.':
+      'قولّي نبدأ بإيه: حاجة خفيفة، نوع أكل معين، ولا ميزانية؟',
+  'Each pick is one item per person. The prices below include the minimum required options. Extras and checkout fees may change the total.':
+      'كل اقتراح محسوب على صنف لكل واحد، بأقل تكلفة للاختيارات المطلوبة. الإضافات ورسوم الدفع ممكن تغيّر الإجمالي.',
+  'Total for {0} items: {1}': 'إجمالي {0} أصناف: {1}',
+  'Order was cancelled': 'الطلب اتلغى',
+  'Order status unavailable': 'حالة الطلب مش ظاهرة',
+  "Fagla here! Hungry or just showing up for the vibes? Tell me what you're craving, and I'll sort you out!":
+      'معاك فجله يا نجم، جعان ولا جاي تتمنظر؟ قول نفسك في إيه وأنا أظبطهولك!',
+  'Ask Fagla about food or your order...': 'اسأل فجله عن الأكل أو الأوردر...',
+  'Checking your orders…': 'براجع أوردراتك…',
+  'No orders are available for this customer session. You can check My Orders.':
+      'مفيش أوردرات ظاهرة للجلسة دي يا نجم. تقدر تراجع «طلباتي».',
+  'Here are up to three of your orders.': 'دي لحد تلات أوردرات من طلباتك.',
+  'Here’s your latest available order.': 'ده آخر أوردر ظاهر عندي يا نجم.',
+  'I can’t tell which order is newest from the saved dates. Which one do you mean?':
+      'التواريخ المحفوظة مش مبيّنة مين الأحدث. تقصد أنهي أوردر؟',
+  'I couldn’t find that order in your available orders.':
+      'ملقتش الأوردر ده في الطلبات المتاحة ليك.',
+  'I found more than one order. Which one do you mean?':
+      'لقيت أكتر من أوردر. تقصد أنهي واحد؟',
+  'I don’t have a confirmed prep or delivery time, but here’s the current order status.':
+      'مش ظاهر عندي وقت محدد للتجهيز أو التسليم يا نجم، بس دي حالة الأوردر.',
+  'Here are the notes saved with your order.': 'دي الملاحظات اللي اتحفظت مع الأوردر.',
+  'Here’s the total recorded on your order.': 'ده الإجمالي المتسجل على الأوردر.',
+  'Here’s what you ordered.': 'ده اللي طلبته يا نجم.',
+  'Your order is in and is still waiting to be prepared.':
+      'أوردرَك اتسجل يا نجم ولسه مستني التحضير.',
+  'The kitchen is working on your order.': 'المطبخ شغال على أوردرَك دلوقتي.',
+  'Good news! Your order is marked ready.': 'يا سلام! الأوردر ظاهر إنه جاهز.',
+  'Enjoy! Your order is marked delivered.':
+      'بالهنا والشفا يا نجم! الأوردر ظاهر عندي إنه اتسلّم.',
+  'Your order is marked cancelled.': 'الأوردر متسجل إنه اتلغى.',
+  'No items are listed for this order.': 'مفيش أصناف مسجّلة للأوردر ده.',
+  'Order total': 'إجمالي الأوردر',
+  'The saved total is unavailable.': 'الإجمالي المحفوظ مش ظاهر.',
+  'There are no saved notes.': 'مفيش ملاحظات محفوظة.',
+  'Select order': 'اختار الأوردر',
+  'Open My Orders': 'افتح طلباتي',
+  'You can check your cart in the menu, or tap Add to Cart on a meal card.':
+      'تقدر تراجع سلتك من المنيو، أو تضغط «أضف إلى السلة» في كارت الأكلة.',
+  'I can help you read your orders. Use My Orders for actions the restaurant allows.':
+      'أقدر أوريك حالة طلباتك يا نجم. افتح «طلباتي» للإجراءات المتاحة من المطعم.',
+  'I couldn’t open that screen. Try My Orders again.':
+      'مقدرتش أفتح الشاشة دي. جرّب تفتح «طلباتي» تاني.',
+  'Sending is unavailable': 'الإرسال مش متاح دلوقتي',
+  'Send message': 'ابعت الرسالة',
+  'Checking the menu…': 'براجع المنيو…',
+  'What budget should I use? Enter a number greater than zero.':
+      'أدور في حدود كام؟ اكتب مبلغ أكبر من صفر.',
+  'What sounds good today? Tell me a dish, a preference, or your budget.':
+      'نفسك في إيه النهارده؟ قولّي أكلة أو حاجة بتحبها أو ميزانيتك.',
+  'The menu cannot confirm allergens or cross-contact. Please check with the restaurant before ordering.':
+      'المنيو ما بيأكدش مسببات الحساسية أو اختلاط المكونات. اتأكد من المطعم قبل ما تطلب.',
+  'There are no meals available on the menu right now.':
+      'مفيش وجبات متاحة في المنيو دلوقتي.',
+  'I couldn’t find an available match. Want to try another preference or budget?':
+      'ملقتش حاجة متاحة مناسبة. تحب تجرب اختيار تاني أو ميزانية مختلفة؟',
+  'These options fit your meal budget. Customizations and checkout charges can change the total.':
+      'فيه اختيارات هنا تناسب ميزانيتك للوجبة. الإضافات ورسوم الدفع ممكن تغيّر الإجمالي.',
+  'These meals list spice in their description or available options.':
+      'الأكلات دي مذكور في وصفها أو اختياراتها إن فيها طعم حار.',
+  'Here are a few picks from the menu.': 'دي شوية ترشيحات من المنيو.',
+  'I couldn’t load the menu. Check your connection and try again.':
+      'مقدرتش أفتح المنيو. اتأكد من الاتصال وجرّب تاني.',
+  'Showing saved menu information. Current availability hasn’t been confirmed.':
+      'دي بيانات محفوظة من المنيو. التوفر دلوقتي لسه محتاج تأكيد.',
+  'Ingredient information may be incomplete. Please confirm with the restaurant.':
+      'بيانات المكونات ممكن تكون ناقصة. اتأكد من المطعم.',
+  'I matched the amount to menu prices without currency conversion.':
+      'قارنت المبلغ بأرقام الأسعار في المنيو من غير تحويل عملة.',
+  'Menu price from': 'سعر المنيو من',
+  'Price from': 'من',
+  'Got your budget. What sounds good: burgers, pizza, or something else?':
+      'تمام يا نجم، الميزانية معايا. تحب برجر ولا بيتزا ولا حاجة تانية؟',
+  'Fresh start! What are you craving?': 'نبدأ من الأول يا نجم. نفسك في إيه؟',
+  'Budget cleared. What would you like?': 'شلت حد الميزانية. تحب تاكل إيه؟',
+  'That’s all I found with those preferences. Want to try something different?':
+      'ده كل اللي لقيته بالمواصفات دي. تحب نجرّب حاجة تانية؟',
+  'Menu base price': 'السعر الأساسي في المنيو',
+  'Make it yours': 'ظبّطها على ذوقك',
+  'REQUIRED': 'مطلوب',
+  'Optional': 'اختياري',
+  'Special notes (optional)': 'ملاحظات خاصة (اختياري)',
+  'e.g. No onions, sauce on the side...': 'مثلاً: من غير بصل، الصوص على الجنب...',
+  'Availability unconfirmed': 'التوفر لسه محتاج تأكيد',
+  'Unconfirmed': 'غير مؤكد',
+  'Available when checked': 'كان متاح وقت المراجعة',
+  'No description is listed.': 'مفيش وصف مسجّل للأكلة.',
+  'Open the menu to use your cart.': 'افتح المنيو عشان تستخدم السلة.',
+  'Your cart is updating. Please try again in a moment.':
+      'السلة بتتحدّث. جرّب تاني بعد لحظة.',
+  'This meal is no longer available.': 'الأكلة دي مبقتش متاحة.',
+  'The menu changed. Ask me for fresh recommendations.':
+      'المنيو اتغيّر. اطلب مني ترشيحات جديدة.',
+  'This meal has a different price in your cart. Review it there first.':
+      'سعر الأكلة دي في سلتك مختلف. راجعها في السلة الأول.',
+  'The meal options or price changed. Please choose again.':
+      'اختيارات الأكلة أو سعرها اتغيّروا. اختار تاني.',
+  'Those options go over your meal budget. Try a different selection.':
+      'الاختيارات دي أعلى من ميزانية الوجبة. جرّب اختيارات تانية.',
+  'Added to your cart.': 'الأكلة اتضافت للسلة.',
+  'Couldn’t add the meal to your cart. Please try again.':
+      'مقدرتش أضيف الأكلة للسلة. جرّب تاني.',
+  'Couldn’t verify the meal or update your cart. Please try again.':
+      'مقدرتش أتأكد من الأكلة أو أحدّث السلة. جرّب تاني.',
+
   // Role selection and staff profile/settings
   'Choose how you want to use GoodFood': 'اختر طريقة استخدام GoodFood',
   'Select the experience for this device': 'حدد التجربة المناسبة لهذا الجهاز',
@@ -518,6 +684,8 @@ const arabicMessages = <String, String>{
 };
 
 const arabicTemplates = <String, String>{
+  'Choose up to {0} (minimum {1})': 'اختار لحد {0} (الحد الأدنى {1})',
+  'Choose up to {0}': 'اختار لحد {0}',
   'Table {0} • {1} items': 'الطاولة {0} • {1} أصناف',
   'Table {0}': 'الطاولة {0}',
   'Order {0}': 'الطلب {0}',

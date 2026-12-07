@@ -2,6 +2,7 @@ import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/widgets/app_snack_bar.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:goodfood_ecosystem/features/chef_bot/chef_bot_overlay.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:goodfood_ecosystem/core/constants/app_fonts.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/repositry/cart_repo.dart';
@@ -39,7 +40,7 @@ class MenuScreen extends StatelessWidget {
         BlocProvider(create: (_) => MenuCubit(repository)..load()),
         BlocProvider(create: (_) => CartCubit(repo: repo)..loadCartData()),
       ],
-      child: _MenuView(repository: repository),
+      child: ChefBotCartScope(child: _MenuView(repository: repository)),
     );
   }
 }
@@ -493,6 +494,7 @@ class _MenuViewState extends State<_MenuView> {
   void _openMeal(BuildContext context, MealModel meal) {
     Navigator.of(context).push(
       PageRouteBuilder<void>(
+        settings: const ChefBotCustomerRoute(),
         transitionDuration: const Duration(milliseconds: 180),
         reverseTransitionDuration: const Duration(milliseconds: 150),
         pageBuilder: (_, _, _) => MealDetailsScreen(
@@ -826,6 +828,7 @@ class _CartButton extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(
+                settings: const ChefBotCustomerRoute(),
                 builder: (_) => MultiBlocProvider(
                   providers: [
                     BlocProvider.value(value: context.read<CartCubit>()),
