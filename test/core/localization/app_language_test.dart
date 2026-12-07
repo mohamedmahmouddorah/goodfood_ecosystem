@@ -197,7 +197,7 @@ void main() {
               imageUrl: '',
               description: 'Original description',
             ),
-            onAdd: () {},
+            onAdd: (selection) {},
           ),
         ),
       );

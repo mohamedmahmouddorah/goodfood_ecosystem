@@ -201,7 +201,7 @@ class OrderCard extends StatelessWidget {
               start: index * 32,
               top: 0,
               child: Tooltip(
-                message: meals[index].mealName,
+                message: [meals[index].mealName, if (meals[index].optionsLabel.isNotEmpty) meals[index].optionsLabel, if (meals[index].specialNotes != null) 'Note: ${meals[index].specialNotes}'].join(' • '),
                 child: Container(
                   width: 40,
                   height: 42,

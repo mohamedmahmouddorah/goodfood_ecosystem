@@ -21,10 +21,16 @@ class CustomerSessionService {
     await preferences.remove(_activeSessionKey);
   }
 
-  static Future<String> currentSessionId() async {
+  static Future<String?> existingSessionId() async {
     final preferences = await SharedPreferences.getInstance();
     final existing = preferences.getString(_activeSessionKey);
-    if (existing != null && existing.isNotEmpty) return existing;
+    if (existing == null || existing.isEmpty) return null;
+    return existing;
+  }
+
+  static Future<String> currentSessionId() async {
+    final existing = await existingSessionId();
+    if (existing != null) return existing;
     return startNewSession();
   }
 }

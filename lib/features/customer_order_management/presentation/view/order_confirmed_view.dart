@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:goodfood_ecosystem/core/constants/app_colors.dart';
 import 'package:goodfood_ecosystem/core/constants/app_fonts.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_item_model.dart';
+import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_model.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/repositry/cart_repo.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/presentation/view_model/customer_order_cubit.dart';
 import 'package:goodfood_ecosystem/features/menu/data/repositories/menu_repository.dart';
@@ -58,19 +60,36 @@ class OrderConfirmedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final orderCubit = context.watch<CustomerOrderCubit>();
-    final order = orderCubit.order;
+    final initialOrder = orderCubit.order;
+    final orderId = initialOrder?.docId ?? orderCubit.pendingOrderId;
 
-    final dispId = order?.dispId.isNotEmpty == true
-        ? order!.dispId
-        : (orderCubit.pendingOrderId != null
-              ? 'GF-${orderCubit.pendingOrderId!.substring(0, 6).toUpperCase()}'
-              : '#1024');
+    final orderStream = orderId == null || orderId.isEmpty
+        ? null
+        : FirebaseEnvironment.store
+              .collection('orders')
+              .doc(orderId)
+              .snapshots();
 
-    final tableNo = order?.tableNo ?? orderCubit.tableNo ?? 5;
-    final meals = order?.meals ?? <OrderItemModel>[];
-    final total = order?.total ?? 0.0;
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: orderStream,
+      builder: (context, snapshot) {
+        final streamedOrder = snapshot.hasData && snapshot.data!.exists
+            ? OrderModel.tryFromDocument(snapshot.data!)
+            : null;
+        final order = streamedOrder ?? initialOrder;
 
-    return PopScope(
+        final dispId = order?.dispId.isNotEmpty == true
+            ? order!.dispId
+            : (orderCubit.pendingOrderId != null
+                  ? 'GF-${orderCubit.pendingOrderId!.substring(0, 6).toUpperCase()}'
+                  : '#1024');
+
+        final tableNo = order?.tableNo ?? orderCubit.tableNo ?? 5;
+        final meals = order?.meals ?? <OrderItemModel>[];
+        final total = order?.total ?? 0.0;
+        final status = order?.status.name ?? 'pending';
+
+        return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
@@ -193,6 +212,7 @@ class OrderConfirmedView extends StatelessWidget {
                                     dispId,
                                     tableNo,
                                     meals,
+                                    status,
                                     isSmall,
                                   ),
                                 ],
@@ -226,6 +246,7 @@ class OrderConfirmedView extends StatelessWidget {
                               dispId,
                               tableNo,
                               meals,
+                              status,
                               isSmall,
                             ),
                             const SizedBox(height: 16),
@@ -241,6 +262,8 @@ class OrderConfirmedView extends StatelessWidget {
           );
         },
       ),
+      );
+      },
     );
   }
 
@@ -304,11 +327,30 @@ class OrderConfirmedView extends StatelessWidget {
     );
   }
 
+  String _statusLabel(String status) {
+    switch (status.toLowerCase()) {
+      case 'pending':
+        return 'Pending';
+      case 'preparing':
+        return 'Preparing';
+      case 'ready':
+        return 'Ready to Serve';
+      case 'delivered':
+        return 'Delivered';
+      case 'canceled':
+      case 'cancelled':
+        return 'Canceled';
+      default:
+        return 'In Progress';
+    }
+  }
+
   Widget _buildStatusCard(
     BuildContext context,
     String dispId,
     int tableNo,
     List<OrderItemModel> meals,
+    String status,
     bool isSmall,
   ) {
     return Container(
@@ -352,7 +394,7 @@ class OrderConfirmedView extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: AppText(
-                        "In Progress",
+                        _statusLabel(status),
                         style: TextStyle(
                           color: AppColors.goldLight.inTheme(
                             context,
@@ -642,6 +684,13 @@ class OrderConfirmedView extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          if (meal.optionsLabel.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(meal.optionsLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                          ],
+                          if (meal.specialNotes != null)
+                            Text('Note: ${meal.specialNotes}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.orangeAccent)),
                           const SizedBox(height: 2),
                           AppText(
                             "Qty: ${meal.quantity}",

@@ -99,12 +99,13 @@ class QuatityContainer extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
 
                       onPressed: () {
-                        if (state.value! > 1) {
+                        final currentQuantity = state.value ?? item.quantity;
+                        if (currentQuantity > 1) {
                           cartCubit.updateQuantity(
                             item,
-                            (state.value ?? 0) - 1,
+                            currentQuantity - 1,
                           );
-                          state.didChange((state.value ?? 0) - 1);
+                          state.didChange(currentQuantity - 1);
                         }
                       },
                       icon: Icon(
@@ -127,8 +128,9 @@ class QuatityContainer extends StatelessWidget {
                       ),
                       visualDensity: VisualDensity.compact,
                       onPressed: () {
-                        cartCubit.updateQuantity(item, (state.value ?? 0) + 1);
-                        state.didChange((state.value ?? 0) + 1);
+                        final currentQuantity = state.value ?? item.quantity;
+                        cartCubit.updateQuantity(item, currentQuantity + 1);
+                        state.didChange(currentQuantity + 1);
                       },
                       icon: Icon(
                         Icons.add,

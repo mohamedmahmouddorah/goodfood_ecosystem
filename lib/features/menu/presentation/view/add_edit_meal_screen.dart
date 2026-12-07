@@ -19,6 +19,7 @@ import '../../data/services/meal_image_storage_service.dart';
 import '../view_model/menu_management_cubit.dart';
 import '../view_model/menu_management_state.dart';
 import '../widgets/meal_image.dart';
+import '../widgets/meal_customization_picker.dart';
 import '../widgets/menu_palette.dart';
 import 'menu_management_screen.dart';
 
@@ -46,9 +47,13 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   late final TextEditingController _descriptionController;
   late final TextEditingController _priceController;
   late final TextEditingController _imageUrlController;
+  late final TextEditingController _sizeOptionsController;
+  late final TextEditingController _spiceOptionsController;
+  late final TextEditingController _advancedOptionsController;
 
   late MealCategory _category;
   late bool _isAvailable;
+  final Set<String> _visibleOptionGroups = <String>{};
   String? _localImagePath;
   String? _localImageName;
   bool _hasManualImageUrlEdit = false;
@@ -70,9 +75,29 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
       text: meal == null ? '' : meal.price.toStringAsFixed(2),
     );
     _imageUrlController = TextEditingController(text: meal?.imageUrl ?? '');
+    String optionText(String group) {
+      for (final found in meal?.customizationGroups ?? const <MealOptionGroup>[]) {
+        if (found.name.toLowerCase() == group.toLowerCase()) {
+          return found.options.map((o) => o.priceAdjustment == 0 ? o.name : '${o.name}:${o.priceAdjustment}').join(', ');
+        }
+      }
+      return '';
+    }
+    _sizeOptionsController = TextEditingController(text: optionText('Size'));
+    _spiceOptionsController = TextEditingController(text: optionText('Spice Level'));
+    final legacyNames = {'size', 'spice level'};
+    _advancedOptionsController = TextEditingController(
+      text: (meal?.customizationGroups ?? const <MealOptionGroup>[])
+          .where((g) => !legacyNames.contains(g.name.toLowerCase()))
+          .map((g) => '${g.name} | ${g.selectionType.name} | ${g.required ? 'required' : 'optional'} | ${g.minSelections} | ${g.maxSelections} | ${g.options.map((o) => o.priceAdjustment == 0 ? o.name : '${o.name}:${o.priceAdjustment}').join(', ')}')
+          .join('\n'),
+    );
     _localImagePath = meal?.localImagePath;
     _localImageName = meal?.localImageName;
     _category = meal?.category ?? MealCategory.mainCourse;
+    if (meal?.customizationConfigured == true) {
+      _visibleOptionGroups.addAll(meal!.customizationGroups.map((group) => group.name));
+    }
     _isAvailable = meal?.isAvailable ?? true;
   }
 
@@ -82,6 +107,9 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     _descriptionController.dispose();
     _priceController.dispose();
     _imageUrlController.dispose();
+    _sizeOptionsController.dispose();
+    _spiceOptionsController.dispose();
+    _advancedOptionsController.dispose();
     super.dispose();
   }
 
@@ -247,7 +275,10 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                             .toList(growable: false),
                         onChanged: (category) {
                           if (category != null) {
-                            setState(() => _category = category);
+                            setState(() {
+                              _category = category;
+                              _visibleOptionGroups.clear();
+                            });
                           }
                         },
                       ),
@@ -320,6 +351,25 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                           }
                           return null;
                         },
+                      ),
+                      const SizedBox(height: 12),
+                      _categoryOptionsSection(),
+                      const SizedBox(height: 12),
+                      _fieldLabel('Additional custom options (optional)'),
+                      TextFormField(
+                        controller: _advancedOptionsController,
+                        minLines: 3,
+                        maxLines: 7,
+                        style: _inputTextStyle.inTheme(context, LightColors.text),
+                        decoration: _decoration(
+                          hint: 'One group per line:\nSugar Level | single | optional | 0 | 1 | No Sugar, Less Sugar, Regular\nExtras | multiple | optional | 0 | 2 | Extra Cheese:2, Extra Sauce:1',
+                          compact: compact,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'Format: Group | single/multiple | required/optional | min | max | Option:extra price, ...',
+                        style: TextStyle(fontSize: 10, color: MenuPalette.muted.inTheme(context, LightColors.secondaryText)),
                       ),
                       const SizedBox(height: 12),
                       _availabilitySelector(),
@@ -398,6 +448,66 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
             );
           },
         ),
+      ),
+    );
+  }
+
+  List<MealOptionGroup> get _categoryOptionTemplates => mealWithDefaultChoices(
+    MealModel(
+      id: 'option-template',
+      name: 'Option template',
+      category: _category,
+      price: 0,
+      imageUrl: '',
+    ),
+  ).customizationGroups;
+
+  Widget _categoryOptionsSection() {
+    final groups = _categoryOptionTemplates;
+    final muted = MenuPalette.muted.inTheme(context, LightColors.secondaryText);
+    final surface = MenuPalette.surface.inTheme(context, LightColors.surface);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: MenuPalette.border.inTheme(context, LightColors.border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _fieldLabel('Customer options'),
+          Text(
+            'Choose which options customers can see for ${_category.label}.',
+            style: TextStyle(color: muted, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          for (final group in groups)
+            CheckboxListTile(
+              key: ValueKey('customer-option-${_category.key}-${group.name}'),
+              value: _visibleOptionGroups.contains(group.name),
+              onChanged: (checked) => setState(() {
+                if (checked == true) {
+                  _visibleOptionGroups.add(group.name);
+                } else {
+                  _visibleOptionGroups.remove(group.name);
+                }
+              }),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              activeColor: MenuPalette.gold.inTheme(context, LightColors.gold),
+              title: Text(group.name, style: _inputTextStyle.inTheme(context, LightColors.text)),
+              subtitle: Text(
+                group.options.map((option) => option.priceAdjustment == 0
+                    ? option.name
+                    : '${option.name} (+${option.priceAdjustment.toStringAsFixed(0)})').join(' • '),
+                style: TextStyle(color: muted, fontSize: 11),
+              ),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+          if (groups.isEmpty)
+            Text('No preset options for this category.', style: TextStyle(color: muted)),
+        ],
       ),
     );
   }
@@ -850,6 +960,40 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     );
   }
 
+  List<MealOption> _parseOptions(String raw) => raw.split(',')
+      .map((part) => part.trim()).where((part) => part.isNotEmpty).map((part) {
+        final pieces = part.split(':');
+        final double adjustment = pieces.length > 1 ? double.tryParse(pieces.last.trim()) ?? 0.0 : 0.0;
+        final name = pieces.length > 1 ? pieces.sublist(0, pieces.length - 1).join(':').trim() : part;
+        return MealOption(name: name, priceAdjustment: adjustment);
+      }).where((option) => option.name.isNotEmpty).toList();
+
+  List<MealOptionGroup> _parseAdvancedGroups(String raw) {
+    final groups = <MealOptionGroup>[];
+    for (final line in raw.split('\n')) {
+      final parts = line.split('|').map((part) => part.trim()).toList();
+      if (parts.length < 6 || parts[0].isEmpty) continue;
+      final type = parts[1].toLowerCase() == 'multiple'
+          ? MealSelectionType.multiple
+          : MealSelectionType.single;
+      final requestedRequired = parts[2].toLowerCase() == 'required';
+      final min = int.tryParse(parts[3]) ?? (requestedRequired ? 1 : 0);
+      final required = requestedRequired || min > 0;
+      final max = int.tryParse(parts[4]) ?? (type == MealSelectionType.single ? 1 : 99);
+      final options = _parseOptions(parts.sublist(5).join('|'));
+      if (options.isEmpty) continue;
+      groups.add(MealOptionGroup(
+        name: parts[0],
+        required: required,
+        selectionType: type,
+        minSelections: min.clamp(0, options.length).toInt(),
+        maxSelections: max.clamp(min.clamp(0, options.length), options.length).toInt(),
+        options: options,
+      ));
+    }
+    return groups;
+  }
+
   Future<void> _save() async {
     if (_isUploadingImage || _isSaving) return;
     setState(() => _saveError = null);
@@ -871,6 +1015,13 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
         isAvailable: _isAvailable,
         localImagePath: _localImagePath,
         localImageName: _localImageName,
+        customizationConfigured: true,
+        customizationGroups: [
+          ..._categoryOptionTemplates.where((group) => _visibleOptionGroups.contains(group.name)),
+          ..._parseAdvancedGroups(_advancedOptionsController.text),
+        ],
+        ratingAverage: previous?.ratingAverage ?? 0,
+        ratingCount: previous?.ratingCount ?? 0,
       );
 
       final saveResult = await menuManagementCubit.save(

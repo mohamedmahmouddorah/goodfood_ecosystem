@@ -212,13 +212,18 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
                 Text(
                   meal.mealName,
                   style: TextStyle(
-                    color: AppColors.textWhite.inTheme(
-                      context,
-                      LightColors.text,
-                    ),
+                    color: AppColors.textWhite.inTheme(context, LightColors.text),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (meal.optionsLabel.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(meal.optionsLabel, style: TextStyle(fontSize: 12, color: LightColors.secondaryText)),
+                ],
+                if (meal.specialNotes != null) ...[
+                  const SizedBox(height: 3),
+                  Text('Note: ${meal.specialNotes}', style: const TextStyle(fontSize: 12, color: Colors.orangeAccent)),
+                ],
                 const SizedBox(height: 4),
                 AppText(
                   'Qty: ${meal.quantity}',

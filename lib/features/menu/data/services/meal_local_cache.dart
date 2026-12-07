@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../../../core/database/app_database.dart';
@@ -66,7 +68,7 @@ class SqliteMealLocalCache implements MealLocalCache, MealMutationOutbox {
   Future<Database> _openDatabase() => _database ??= openAppDatabase(
     fileName: 'goodfood_menu.db',
     path: _databasePath,
-    version: 3,
+    version: 4,
     onCreate: _onCreate,
     onUpgrade: _onUpgrade,
   );
@@ -82,7 +84,10 @@ class SqliteMealLocalCache implements MealLocalCache, MealMutationOutbox {
         description TEXT NOT NULL,
         isAvailable INTEGER NOT NULL,
         localImagePath TEXT,
-        localImageName TEXT
+        localImageName TEXT,
+        customizationGroups TEXT,
+        ratingAverage REAL NOT NULL DEFAULT 0,
+        ratingCount INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await database.execute('''
@@ -109,6 +114,11 @@ class SqliteMealLocalCache implements MealLocalCache, MealMutationOutbox {
       await database.execute(
         'ALTER TABLE meals ADD COLUMN localImageName TEXT',
       );
+    }
+    if (oldVersion < 4) {
+      await database.execute('ALTER TABLE meals ADD COLUMN customizationGroups TEXT');
+      await database.execute('ALTER TABLE meals ADD COLUMN ratingAverage REAL NOT NULL DEFAULT 0');
+      await database.execute('ALTER TABLE meals ADD COLUMN ratingCount INTEGER NOT NULL DEFAULT 0');
     }
   }
 
@@ -429,6 +439,9 @@ class SqliteMealLocalCache implements MealLocalCache, MealMutationOutbox {
     'isAvailable': meal.isAvailable ? 1 : 0,
     'localImagePath': meal.localImagePath,
     'localImageName': meal.localImageName,
+    'customizationGroups': jsonEncode(meal.customizationGroups.map((g) => g.toMap()).toList()),
+    'ratingAverage': meal.ratingAverage,
+    'ratingCount': meal.ratingCount,
   };
 
   MealModel _mealFromRow(Map<String, Object?> row) => MealModel(
@@ -441,5 +454,9 @@ class SqliteMealLocalCache implements MealLocalCache, MealMutationOutbox {
     isAvailable: row['isAvailable']! as int == 1,
     localImagePath: row['localImagePath'] as String?,
     localImageName: row['localImageName'] as String?,
+    customizationGroups: ((jsonDecode(row['customizationGroups'] as String? ?? '[]') as List).whereType<Map>())
+      .map((e) => MealOptionGroup.fromMap(Map<String, dynamic>.from(e))).toList(),
+    ratingAverage: (row['ratingAverage'] as num?)?.toDouble() ?? 0,
+    ratingCount: (row['ratingCount'] as num?)?.toInt() ?? 0,
   );
 }

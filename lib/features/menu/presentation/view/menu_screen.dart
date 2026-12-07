@@ -15,11 +15,11 @@ import '../../data/models/meal_model.dart';
 import '../../data/repositories/menu_repository.dart';
 import '../view_model/menu_cubit.dart';
 import '../view_model/menu_state.dart';
-import '../widgets/category_chips.dart';
 import '../widgets/meal_card.dart';
 import '../widgets/menu_message.dart';
 import '../widgets/menu_palette.dart';
-import '../../../customer_order_management/presentation/view/customer_details_view.dart';
+import '../widgets/meal_customization_picker.dart';
+import '../../../customer_profile/presentation/view/customer_profile_screen.dart';
 import 'meal_details_screen.dart';
 import '../../../orders/presentation/navigation/customer_orders_navigation.dart';
 import 'menu_management_screen.dart';
@@ -96,60 +96,9 @@ class _MenuViewState extends State<_MenuView> {
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
                             layout.maxWidth >= 1400 ? 48 : 28,
-                            layout.maxWidth >= 1400 ? 40 : 28,
+                            4,
                             layout.maxWidth >= 1400 ? 48 : 28,
-                            22,
-                          ),
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AppText(
-                                  'Our menu',
-                                  style: TextStyle(
-                                    color: Colors.white.inTheme(
-                                      context,
-                                      LightColors.text,
-                                    ),
-                                    fontSize:
-                                        MediaQuery.sizeOf(context).width >= 800
-                                        ? 36
-                                        : 28,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                SizedBox(height: 6),
-                                AppText(
-                                  'Made fresh, served with care.',
-                                  style: TextStyle(
-                                    color: MenuPalette.muted.inTheme(
-                                      context,
-                                      LightColors.secondaryText,
-                                    ),
-                                    fontSize:
-                                        MediaQuery.sizeOf(context).width >= 800
-                                        ? 18
-                                        : 14,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1600),
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            layout.maxWidth >= 1400 ? 48 : 28,
-                            8,
-                            layout.maxWidth >= 1400 ? 48 : 28,
-                            20,
+                            14,
                           ),
                           child: TextField(
                             controller: _searchController,
@@ -241,9 +190,14 @@ class _MenuViewState extends State<_MenuView> {
                     ),
                   ),
                   SliverToBoxAdapter(
-                    child: CategoryChips(
-                      selected: state.category,
-                      onSelected: context.read<MenuCubit>().selectCategory,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: _MenuFilters(
+                        selectedCategory: state.category,
+                        minimumRating: state.minimumRating,
+                        onCategoryChanged: context.read<MenuCubit>().selectCategory,
+                        onRatingChanged: context.read<MenuCubit>().selectMinimumRating,
+                      ),
                     ),
                   ),
                   if (state.isRefreshing && state.meals.isNotEmpty)
@@ -403,8 +357,10 @@ class _MenuViewState extends State<_MenuView> {
                               return MealCard(
                                 meal: meal,
                                 onTap: () => _openMeal(context, meal),
-                                onAdd: () {
-                                  context.read<CartCubit>().addToCart(meal);
+                                onAdd: () async {
+                                  final selection = await showMealCustomizationSheet(context, mealWithDefaultChoices(meal));
+                                  if (!context.mounted || selection == null) return;
+                                  context.read<CartCubit>().addToCart(meal, selectedOptions: selection.options, selectedPrice: selection.price);
                                 },
                               );
                             },
@@ -496,13 +452,7 @@ class _MenuViewState extends State<_MenuView> {
         bottomNavigationBar: MediaQuery.sizeOf(context).width >= 1000
             ? null
             : AppBottomNavigationBar(
-                items: [
-                  ..._navigationItems(),
-                  const AppNavigationItem(
-                    label: 'Account',
-                    icon: Icons.person_outline,
-                  ),
-                ],
+                items: _navigationItems(),
                 selectedIndex: 1,
                 onDestinationSelected: (index) =>
                     _handleNavigation(context, index),
@@ -528,29 +478,14 @@ class _MenuViewState extends State<_MenuView> {
   }
 
   List<AppNavigationItem> _navigationItems() => const [
-    AppNavigationItem(label: 'Home', icon: Icons.home_outlined),
+    AppNavigationItem(label: 'Profile', icon: Icons.person_outline),
     AppNavigationItem(label: 'Menu', icon: Icons.restaurant_menu_outlined),
     AppNavigationItem(label: 'Orders', icon: Icons.receipt_long_outlined),
   ];
 
   void _handleNavigation(BuildContext context, int index) {
-    if (index == 0) {
-      final customerCubit = context.read<CustomerOrderCubit?>();
-      if (customerCubit == null) {
-        Navigator.of(context).pushNamed('/welcome');
-        return;
-      }
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => BlocProvider.value(
-            value: customerCubit,
-            child: const CustomerDetailsView(editMode: true),
-          ),
-        ),
-      );
-    }
+    if (index == 0) openCustomerProfile(context);
     if (index == 2) openCustomerOrders(context);
-    if (index == 3) _showCustomerDetails(context);
   }
 
   void _openMeal(BuildContext context, MealModel meal) {
@@ -559,9 +494,10 @@ class _MenuViewState extends State<_MenuView> {
         transitionDuration: const Duration(milliseconds: 180),
         reverseTransitionDuration: const Duration(milliseconds: 150),
         pageBuilder: (_, _, _) => MealDetailsScreen(
-          meal: meal,
-          onAdd: () {
-            context.read<CartCubit>().addToCart(meal);
+          meal: mealWithDefaultChoices(meal),
+          onAdd: (selection) {
+            context.read<CartCubit>().addToCart(meal, selectedOptions: selection.options, selectedPrice: selection.price);
+            Navigator.of(context).pop();
           },
         ),
         transitionsBuilder: (_, animation, _, child) =>
@@ -577,64 +513,202 @@ class _MenuViewState extends State<_MenuView> {
       ),
     );
   }
+}
 
-  void _showCustomerDetails(BuildContext context) {
-    final customer = context.read<CustomerOrderCubit?>();
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: MenuPalette.surface.inTheme(
-        context,
-        LightColors.surface,
-      ),
-      builder: (_) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppText(
-                'Your Details',
-                style: TextStyle(
-                  color: Colors.white.inTheme(context, LightColors.text),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (customer?.name?.isNotEmpty == true)
-                Text(
-                  customer!.name!,
-                  style: TextStyle(
-                    color: Colors.white.inTheme(context, LightColors.text),
-                    fontSize: 16,
-                  ),
-                ),
-              if (customer?.tableNo != null)
-                AppText(
-                  'Table ${customer!.tableNo}',
-                  style: TextStyle(
-                    color: MenuPalette.gold.inTheme(
-                      context,
-                      LightColors.goldText,
-                    ),
-                    fontSize: 16,
-                  ),
-                ),
-              if (customer?.tableNo == null)
-                AppText(
-                  'No customer details yet.',
-                  style: TextStyle(
-                    color: MenuPalette.muted.inTheme(
-                      context,
-                      LightColors.secondaryText,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+class _MenuFilters extends StatelessWidget {
+  const _MenuFilters({
+    required this.selectedCategory,
+    required this.minimumRating,
+    required this.onCategoryChanged,
+    required this.onRatingChanged,
+  });
+
+  final MealCategory? selectedCategory;
+  final double minimumRating;
+  final ValueChanged<MealCategory?> onCategoryChanged;
+  final ValueChanged<double> onRatingChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = MenuPalette.surface.inTheme(context, LightColors.surface);
+    final border = MenuPalette.border.inTheme(context, LightColors.border);
+    final gold = MenuPalette.gold.inTheme(context, LightColors.gold);
+    final muted = MenuPalette.muted.inTheme(context, LightColors.secondaryText);
+    final selectedLabel = selectedCategory?.label ?? 'All categories';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.tune_rounded, size: 18, color: gold),
+            const SizedBox(width: 7),
+            AppText('Filter by', style: TextStyle(
+              color: Colors.white.inTheme(context, LightColors.text),
+              fontWeight: FontWeight.w700, fontSize: 13,
+            )),
+          ],
         ),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            PopupMenuButton<String>(
+              tooltip: 'Choose category',
+              position: PopupMenuPosition.under,
+              offset: const Offset(0, 8),
+              constraints: const BoxConstraints(
+                minWidth: 190,
+                maxWidth: 230,
+                maxHeight: 270,
+              ),
+              color: surface,
+              elevation: 12,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: border.withOpacity(0.9)),
+              ),
+              menuPadding: const EdgeInsets.symmetric(vertical: 6),
+              onSelected: (value) {
+                if (value == 'all') {
+                  onCategoryChanged(null);
+                } else {
+                  onCategoryChanged(MealCategory.values.firstWhere((item) => item.name == value));
+                }
+              },
+              itemBuilder: (context) => [
+                _categoryMenuItem(
+                  value: 'all',
+                  label: 'All categories',
+                  selected: selectedCategory == null,
+                  gold: gold,
+                  muted: muted,
+                ),
+                ...MealCategory.values.map((category) => _categoryMenuItem(
+                  value: category.name,
+                  label: category.label,
+                  selected: selectedCategory == category,
+                  gold: gold,
+                  muted: muted,
+                )),
+              ],
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 165),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                decoration: BoxDecoration(
+                  color: surface, borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: selectedCategory == null ? border : gold),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.category_outlined, size: 16, color: gold),
+                  const SizedBox(width: 6),
+                  Flexible(child: AppText(selectedLabel, style: TextStyle(
+                    color: Colors.white.inTheme(context, LightColors.text),
+                    fontSize: 12, fontWeight: FontWeight.w600,
+                  ), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  const SizedBox(width: 3),
+                  Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: muted),
+                ]),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(width: 1, height: 30, color: border),
+            const SizedBox(width: 10),
+            Icon(Icons.star_rounded, color: const Color(0xFFFFB83F), size: 18),
+            const SizedBox(width: 5),
+            AppText('Rating', style: TextStyle(
+              color: muted, fontSize: 12, fontWeight: FontWeight.w600,
+            )),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  _RatingOption(label: 'Any', value: 0, selected: minimumRating, onTap: onRatingChanged),
+                  _RatingOption(label: '3.0+', value: 3, selected: minimumRating, onTap: onRatingChanged),
+                  _RatingOption(label: '4.0+', value: 4, selected: minimumRating, onTap: onRatingChanged),
+                  _RatingOption(label: '4.5+', value: 4.5, selected: minimumRating, onTap: onRatingChanged),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+PopupMenuItem<String> _categoryMenuItem({
+  required String value,
+  required String label,
+  required bool selected,
+  required Color gold,
+  required Color muted,
+}) {
+  return PopupMenuItem<String>(
+    value: value,
+    height: 42,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: selected ? gold.withOpacity(0.14) : Colors.transparent,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+            size: 16,
+            color: selected ? gold : muted,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: selected ? gold : null,
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _RatingOption extends StatelessWidget {
+  const _RatingOption({required this.label, required this.value, required this.selected, required this.onTap});
+  final String label;
+  final double value;
+  final double selected;
+  final ValueChanged<double> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isSelected = selected == value;
+    final gold = MenuPalette.gold.inTheme(context, LightColors.gold);
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => onTap(value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: isSelected ? gold : MenuPalette.surface.inTheme(context, LightColors.surface),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: isSelected ? gold : MenuPalette.border.inTheme(context, LightColors.border)),
+        ),
+        child: AppText(label, style: TextStyle(
+          color: isSelected ? Colors.black.inTheme(context, LightColors.onGold) : Colors.white.inTheme(context, LightColors.text),
+          fontSize: 11, fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+        )),
       ),
     );
   }

@@ -112,7 +112,7 @@ class _CartViewState extends State<CartView> {
                     ),
                   ),
                   title: AppText(
-                    "Your Order",
+                    "Your Cart",
                     style: AppFonts.mainTitle
                         .inTheme(context, LightColors.text)
                         .copyWith(
@@ -175,10 +175,35 @@ class _CartViewState extends State<CartView> {
                             constraints: BoxConstraints(
                               maxWidth: 680,
                               maxHeight:
-                                  MediaQuery.sizeOf(context).height * .65,
+                                  MediaQuery.sizeOf(context).height * .52,
                             ),
-                            child: SingleChildScrollView(
-                              child: Column(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.cardBackground.inTheme(
+                                  context,
+                                  LightColors.surface,
+                                ),
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(24),
+                                ),
+                                border: Border(
+                                  top: BorderSide(
+                                    color: AppColors.cardBorder.inTheme(
+                                      context,
+                                      LightColors.border,
+                                    ),
+                                  ),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: .12),
+                                    blurRadius: 18,
+                                    offset: const Offset(0, -5),
+                                  ),
+                                ],
+                              ),
+                              child: SingleChildScrollView(
+                                child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Divider(
@@ -335,12 +360,14 @@ class _CartViewState extends State<CartView> {
                                     ),
                                   ),
                                 ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
                 body: Stack(
+                  fit: StackFit.expand,
                   children: [
                     if (isCartEmpty)
                       _buildEmptyCartView(context)
@@ -350,6 +377,32 @@ class _CartViewState extends State<CartView> {
                           constraints: const BoxConstraints(maxWidth: 680),
                           child: Column(
                             children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: AppText(
+                                        'Your items',
+                                        style: AppFonts.boldSubTitleWhite18
+                                            .inTheme(context, LightColors.text)
+                                            .copyWith(fontSize: 17),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${cartState.cartItems.fold<int>(0, (sum, item) => sum + item.quantity)} pieces',
+                                      style: TextStyle(
+                                        color: const Color(0xff94A3B8).inTheme(
+                                          context,
+                                          LightColors.secondaryText,
+                                        ),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                               Expanded(
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(

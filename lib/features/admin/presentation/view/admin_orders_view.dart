@@ -362,7 +362,11 @@ class _OrderDetails extends StatelessWidget {
                         const AppText('No items recorded.'),
                       for (final item in order.meals)
                         _Detail(
-                          item.mealName,
+                          [
+                            item.mealName,
+                            if (item.optionsLabel.isNotEmpty) item.optionsLabel,
+                            if (item.specialNotes != null) 'Note: ${item.specialNotes}',
+                          ].join('\n'),
                           '${formats.formatDecimal(item.quantity)} × ${_amount(context, item.unitPrice)}',
                           translate: false,
                         ),

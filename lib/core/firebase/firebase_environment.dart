@@ -7,8 +7,12 @@ import '../../firebase_options.dart';
 /// Opt-in local mode. A demo project ID prevents accidental production access.
 abstract final class FirebaseEnvironment {
   static const useEmulators = bool.fromEnvironment('USE_FIREBASE_EMULATORS');
+  // Customer orders need a stable Firebase UID so only the customer who
+  // placed an order can track it or submit feedback. Keep this enabled by
+  // default; it can be disabled explicitly only for legacy/demo deployments.
   static const useOwnedCustomerOrders =
-      useEmulators || bool.fromEnvironment('USE_OWNED_CUSTOMER_ORDERS');
+      useEmulators ||
+      bool.fromEnvironment('USE_OWNED_CUSTOMER_ORDERS', defaultValue: true);
   static const emulatorHost = String.fromEnvironment(
     'FIREBASE_EMULATOR_HOST',
     defaultValue: '127.0.0.1',

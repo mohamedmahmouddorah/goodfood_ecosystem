@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/goodfood_localizations.dart';
@@ -47,6 +48,7 @@ class _DeliveryConfirmationButtonState
       );
       if (mounted && confirmed == true) await widget.confirm();
     } catch (error) {
+      if (kDebugMode) debugPrint('Delivery confirmation failed: $error');
       if (!mounted) return;
       showAppSnackBar(
         context,

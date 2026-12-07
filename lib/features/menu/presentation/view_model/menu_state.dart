@@ -11,6 +11,7 @@ class MenuState {
     this.meals = const [],
     this.category, // null = All
     this.query = '',
+    this.minimumRating = 0,
     this.isFromCache = false,
     this.isRefreshing = false,
     this.revision = 0,
@@ -21,6 +22,7 @@ class MenuState {
   final List<MealModel> meals;
   final MealCategory? category;
   final String query;
+  final double minimumRating;
   final bool isFromCache;
   final bool isRefreshing;
 
@@ -34,6 +36,7 @@ class MenuState {
     List<MealModel>? meals,
     ValueGetter<MealCategory?>? category,
     String? query,
+    double? minimumRating,
     bool? isFromCache,
     bool? isRefreshing,
     int? revision,
@@ -43,6 +46,7 @@ class MenuState {
     meals: meals ?? this.meals,
     category: category != null ? category() : this.category,
     query: query ?? this.query,
+    minimumRating: minimumRating ?? this.minimumRating,
     isFromCache: isFromCache ?? this.isFromCache,
     isRefreshing: isRefreshing ?? this.isRefreshing,
     revision: revision ?? this.revision,

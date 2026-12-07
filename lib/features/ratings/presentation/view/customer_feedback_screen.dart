@@ -2,8 +2,11 @@ import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 import '../../../../core/firebase/firebase_environment.dart';
+import '../../../../core/firebase/customer_identity_service.dart';
+import '../../../../core/session/customer_session_service.dart';
 import '../../../../core/localization/goodfood_localizations.dart';
 import '../../../menu/presentation/widgets/meal_image.dart';
 
@@ -37,6 +40,8 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
   String? _error;
   Map<String, dynamic>? _order;
   List<Map<String, dynamic>> _meals = [];
+  String? _sessionId;
+  bool _legacySessionOwned = false;
 
   @override
   void initState() {
@@ -59,9 +64,19 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
           'delivered') {
         throw StateError('Feedback is available after the order is delivered.');
       }
-      final uid = _auth.currentUser?.uid;
+      // Restore Firebase's anonymous customer identity if needed. New orders
+      // are always written with this UID; legacy orders may be matched by the
+      // device's still-active session ID only when customerId is absent.
+      final customer = _auth.currentUser ??
+          await CustomerIdentityService(_auth).ensureSignedIn();
+      final uid = customer.uid;
       final customerId = data['customerId']?.toString();
-      if (uid == null || customerId != uid) {
+      final activeSessionId =
+          await CustomerSessionService.existingSessionId();
+      final legacySessionOwned = (customerId == null || customerId.isEmpty) &&
+          activeSessionId != null &&
+          data['sessionId']?.toString() == activeSessionId;
+      if (customerId != uid && !legacySessionOwned) {
         throw StateError(
           'Only the customer who placed this order can rate it.',
         );
@@ -77,6 +92,8 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
       setState(() {
         _order = data;
         _meals = meals;
+        _sessionId = activeSessionId;
+        _legacySessionOwned = legacySessionOwned;
         _alreadyRated = previousRating.exists;
         _loading = false;
       });
@@ -106,9 +123,15 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
       _error = null;
     });
     try {
-      final uid = _auth.currentUser?.uid;
+      final customer = _auth.currentUser ??
+          await CustomerIdentityService(_auth).ensureSignedIn();
+      final uid = customer.uid;
       final customerId = _order?['customerId']?.toString();
-      if (uid == null || customerId != uid) {
+      if (customerId != uid &&
+          !(_legacySessionOwned &&
+              (customerId == null || customerId.isEmpty) &&
+              _sessionId != null &&
+              _order?['sessionId']?.toString() == _sessionId)) {
         throw StateError(
           'Only the customer who placed this order can submit feedback.',
         );
@@ -131,8 +154,14 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
         if (latestStatus != 'delivered') {
           throw StateError('Feedback is available only after delivery.');
         }
-        if (_auth.currentUser?.uid != uid ||
-            latestOrder['customerId']?.toString() != uid) {
+        final latestCustomerId = latestOrder['customerId']?.toString();
+        final stillOwnsOrder = _auth.currentUser?.uid == uid &&
+            (latestCustomerId == uid ||
+                (_legacySessionOwned &&
+                    (latestCustomerId == null || latestCustomerId.isEmpty) &&
+                    _sessionId != null &&
+                    latestOrder['sessionId']?.toString() == _sessionId));
+        if (!stillOwnsOrder) {
           throw StateError(
             'Only the customer who placed this order can submit feedback.',
           );
@@ -147,6 +176,8 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
         transaction.set(ratingRef, {
           'orderId': widget.orderId,
           'customerId': uid,
+          if (_legacySessionOwned && _sessionId != null)
+            'sessionId': _sessionId,
           'overallRating': _overall,
           'mealRatings': _mealRatings.entries
               .map((e) => {'mealId': e.key, 'rating': e.value})
@@ -155,6 +186,31 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
           'createdAt': FieldValue.serverTimestamp(),
         });
       });
+      // Best-effort denormalized totals for fast menu cards. Feedback itself is
+      // already saved; a rules-denied aggregate update must not lose the rating.
+      try {
+        final mealIds = _mealRatings.keys.toSet();
+        await _store.runTransaction((transaction) async {
+          final snapshots = <String, DocumentSnapshot<Map<String, dynamic>>>{};
+          for (final id in mealIds) {
+            snapshots[id] = await transaction.get(_store.collection('meals').doc(id));
+          }
+          for (final entry in _mealRatings.entries) {
+            final ref = _store.collection('meals').doc(entry.key);
+            final data = snapshots[entry.key]?.data();
+            if (data == null) continue;
+            final count = (data['ratingCount'] as num?)?.toInt() ?? 0;
+            final average = (data['ratingAverage'] as num?)?.toDouble() ?? 0;
+            final nextCount = count + 1;
+            transaction.set(ref, {
+              'ratingAverage': ((average * count) + entry.value) / nextCount,
+              'ratingCount': nextCount,
+            }, SetOptions(merge: true));
+          }
+        });
+      } catch (aggregateError, aggregateStack) {
+        debugPrint('Meal rating summary could not be updated; feedback was saved: $aggregateError\n$aggregateStack');
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Thank you for your feedback!')),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
@@ -6,8 +8,53 @@ import '../../../../core/localization/goodfood_localizations.dart';
 import '../../../../core/theme/light_colors.dart';
 import '../widgets/admin_widgets.dart';
 
-class AdminTableSessionsScreen extends StatelessWidget {
+class AdminTableSessionsScreen extends StatefulWidget {
   const AdminTableSessionsScreen({super.key});
+
+  @override
+  State<AdminTableSessionsScreen> createState() =>
+      _AdminTableSessionsScreenState();
+}
+
+class _AdminTableSessionsScreenState extends State<AdminTableSessionsScreen> {
+  Timer? _refreshTimer;
+  final Set<String> _closingStaleIds = <String>{};
+
+  // The customer tablet sends a heartbeat every 15s; 3 missed beats = dead.
+  static const Duration _staleAfter = Duration(seconds: 50);
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  bool _isFresh(Map<String, dynamic> data) {
+    final activity = data['lastActivityAt'] ?? data['startedAt'];
+    if (activity is! Timestamp) return false;
+    return DateTime.now().difference(activity.toDate()) <= _staleAfter;
+  }
+
+  void _closeStaleSession(
+    QueryDocumentSnapshot<Map<String, dynamic>> document,
+  ) {
+    if (!_closingStaleIds.add(document.id)) return;
+    document.reference.update({
+      'status': 'ended',
+      'endedAt': FieldValue.serverTimestamp(),
+      'endReason': 'stale_session_cleanup',
+    }).catchError((_) {
+      _closingStaleIds.remove(document.id);
+    });
+  }
 
   String _date(dynamic value) {
     if (value is Timestamp) return value.toDate().toLocal().toString();
@@ -42,11 +89,7 @@ class AdminTableSessionsScreen extends StatelessWidget {
     if (confirmed != true) return;
 
     try {
-      await reference.update({
-        'status': 'ended',
-        'endedAt': FieldValue.serverTimestamp(),
-        'endReason': 'ended_by_admin',
-      });
+      await _closeOnServer(reference);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Table session ended.')),
@@ -58,6 +101,31 @@ class AdminTableSessionsScreen extends StatelessWidget {
           SnackBar(content: Text('Could not end session: $error')),
         );
       }
+    }
+  }
+
+  /// Closes the session with a server-side transaction and then re-reads it
+  /// from the server, so "ended" is only reported once it is really closed.
+  /// The customer tablet listens to this document and flips to Inactive at once.
+  Future<void> _closeOnServer(
+    DocumentReference<Map<String, dynamic>> reference,
+  ) async {
+    await FirebaseEnvironment.store.runTransaction((transaction) async {
+      final snapshot = await transaction.get(reference);
+      final data = snapshot.data();
+      if (data == null || data['status'] != 'active') return;
+      transaction.update(reference, {
+        'status': 'ended',
+        'endedAt': FieldValue.serverTimestamp(),
+        'endReason': 'ended_by_admin',
+      });
+    }).timeout(const Duration(seconds: 15));
+
+    final confirmed = await reference
+        .get(const GetOptions(source: Source.server))
+        .timeout(const Duration(seconds: 15));
+    if (confirmed.exists && confirmed.data()?['status'] == 'active') {
+      throw StateError('the session is still active on the server');
     }
   }
 
@@ -92,7 +160,13 @@ class AdminTableSessionsScreen extends StatelessWidget {
             if (!snapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
-            final docs = [...snapshot.data!.docs]
+            final allDocs = snapshot.data!.docs;
+            for (final document in allDocs) {
+              if (!_isFresh(document.data())) _closeStaleSession(document);
+            }
+            final docs = allDocs.where((document) {
+              return _isFresh(document.data());
+            }).toList()
               ..sort((a, b) {
                 final aTime = a.data()['startedAt'];
                 final bTime = b.data()['startedAt'];

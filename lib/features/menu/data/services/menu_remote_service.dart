@@ -15,6 +15,7 @@ class RemoteMealsSnapshot {
   final bool hasPendingWrites;
 }
 
+
 /// Only class that talks to Firestore for the menu feature.
 class MenuRemoteService {
   MenuRemoteService(FirebaseFirestore db)

@@ -78,8 +78,12 @@ class _CheckoutViewState extends State<CheckoutView> {
     final double total = orderCubit.order?.total ?? cartCubit.total;
 
     return BlocListener<CustomerOrderCubit, CustomerOrderState>(
-      listener: (context, state) {
+      listener: (context, state) async {
         if (state is UpdatePaymentSuccessState) {
+          // Clear both persistent Hive data and the Cart Cubit's in-memory
+          // list only after the order/payment write has succeeded.
+          await cartCubit.clearCart();
+          if (!context.mounted) return;
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -860,6 +864,13 @@ class _CheckoutViewState extends State<CheckoutView> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          if (item.optionsLabel.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(item.optionsLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                          ],
+                          if (item.specialNotes != null)
+                            Text('Note: ${item.specialNotes}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.orangeAccent)),
                           const SizedBox(height: 2),
                           AppText(
                             "Freshly prepared",

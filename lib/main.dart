@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_cubit.dart';
 import 'core/localization/app_locale_cubit.dart';
 import 'core/localization/goodfood_localizations.dart';
+import 'core/widgets/network_connection_guard.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -115,8 +116,10 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       navigatorKey: customerNavigatorKey,
       navigatorObservers: [CustomerRouteObserver()],
-      builder: (context, child) => CustomerInactivityGuard(
-        child: child ?? const SizedBox.shrink(),
+      builder: (context, child) => NetworkConnectionGuard(
+        child: CustomerInactivityGuard(
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
       debugShowCheckedModeBanner: false,
       title: 'Goodfood EcoSystem',

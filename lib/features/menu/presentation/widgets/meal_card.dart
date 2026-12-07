@@ -1,7 +1,5 @@
-import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
-import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
 import 'package:flutter/material.dart';
-
+import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import '../../data/models/meal_model.dart';
 import 'meal_image.dart';
 import 'menu_palette.dart';
@@ -20,184 +18,172 @@ class MealCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: Material(
-        color: MenuPalette.surface.inTheme(context, LightColors.surface),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-            color: MenuPalette.border.inTheme(context, LightColors.border),
+    final text = Colors.white.inTheme(context, LightColors.text);
+    final muted = MenuPalette.muted.inTheme(context, LightColors.secondaryText);
+    final surface = MenuPalette.surface.inTheme(context, LightColors.surface);
+    final gold = MenuPalette.gold.inTheme(context, LightColors.goldText);
+
+    return Material(
+      color: surface,
+      clipBehavior: Clip.antiAlias,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: MenuPalette.border.inTheme(context, LightColors.border),
+            ),
           ),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isLargeCard = constraints.maxWidth >= 360;
-                final cardPadding = constraints.maxWidth >= 420
-                    ? 18.0
-                    : constraints.maxWidth >= 300
-                    ? 14.0
-                    : 0.0;
-                return Padding(
-                  padding: EdgeInsets.all(cardPadding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Stack(
-                          fit: StackFit.expand,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 6,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Hero(
+                      tag: 'meal_${meal.id}',
+                      child: MealImage(
+                        url: meal.imageUrl,
+                        localPath: meal.localImagePath,
+                        width: double.infinity,
+                        cacheWidth: 500,
+                      ),
+                    ),
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: .62),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: .16),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Hero(
-                              tag: 'meal_${meal.id}',
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: MealImage(
-                                  url: meal.imageUrl,
-                                  localPath: meal.localImagePath,
-                                  width: double.infinity,
-                                  cacheWidth: 350,
-                                ),
+                            const Icon(Icons.star_rounded,
+                                size: 14, color: Color(0xFFFFC15A)),
+                            const SizedBox(width: 3),
+                            Text(
+                              meal.ratingCount == 0
+                                  ? 'New'
+                                  : meal.ratingAverage.toStringAsFixed(1),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            if (constraints.maxWidth >= 120)
-                              PositionedDirectional(
-                                top: 6,
-                                end: 6,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: MenuPalette.surface
-                                        .inTheme(context, LightColors.surface)
-                                        .withValues(alpha: .94),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.circle,
-                                        size: 6,
-                                        color: meal.isAvailable
-                                            ? MenuPalette.success.inTheme(
-                                                context,
-                                                LightColors.success,
-                                              )
-                                            : MenuPalette.muted.inTheme(
-                                                context,
-                                                LightColors.secondaryText,
-                                              ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      AppText(
-                                        meal.isAvailable
-                                            ? 'Available'
-                                            : 'Unavailable',
-                                        style: TextStyle(
-                                          color: Colors.white.inTheme(
-                                            context,
-                                            LightColors.text,
-                                          ),
-                                          fontSize: 9,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                            if (meal.ratingCount > 0) ...[
+                              const SizedBox(width: 3),
+                              Text(
+                                '(${meal.ratingCount})',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: .75),
+                                  fontSize: 10,
                                 ),
                               ),
+                            ],
                           ],
                         ),
                       ),
-                      const SizedBox(height: 7),
+                    ),
+                    if (!meal.isAvailable)
+                      Positioned.fill(
+                        child: ColoredBox(
+                          color: Colors.black.withValues(alpha: .48),
+                          child: const Center(
+                            child: Text(
+                              'Currently unavailable',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                flex: 4,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
                         meal.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Colors.white.inTheme(
-                            context,
-                            LightColors.text,
-                          ),
+                          color: text,
                           fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      if (meal.description.isNotEmpty &&
-                          constraints.maxWidth >= 120) ...[
-                        Text(
-                          meal.description,
-                          maxLines: 1,
+                      const SizedBox(height: 5),
+                      Expanded(
+                        child: Text(
+                          meal.description.isEmpty
+                              ? 'Freshly prepared for you'
+                              : meal.description,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: MenuPalette.muted.inTheme(
-                              context,
-                              LightColors.secondaryText,
-                            ),
-                            fontSize: 12,
-                            height: 1.35,
+                            color: muted,
+                            height: 1.3,
+                            fontSize: 11,
                           ),
                         ),
-                        const SizedBox(height: 6),
-                      ],
+                      ),
                       Row(
                         children: [
                           Expanded(
                             child: FittedBox(
                               alignment: AlignmentDirectional.centerStart,
                               fit: BoxFit.scaleDown,
-                              child: AppText(
+                              child: Text(
                                 '\$${meal.price.toStringAsFixed(2)}',
                                 style: TextStyle(
-                                  color: MenuPalette.gold.inTheme(
-                                    context,
-                                    LightColors.goldText,
-                                  ),
-                                  fontSize: 14,
+                                  color: gold,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 17,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 8),
                           Material(
-                            color: Colors.transparent,
+                            color: meal.isAvailable
+                                ? MenuPalette.gold.inTheme(
+                                    context, LightColors.gold)
+                                : muted.withValues(alpha: .25),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                             child: InkWell(
                               onTap: meal.isAvailable ? onAdd : null,
-                              customBorder: const CircleBorder(),
-                              child: Ink(
-                                width: constraints.maxWidth < 120 ? 26 : 30,
-                                height: constraints.maxWidth < 120 ? 26 : 30,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: meal.isAvailable
-                                      ? MenuPalette.gold.inTheme(
-                                          context,
-                                          LightColors.gold,
-                                        )
-                                      : MenuPalette.border.inTheme(
-                                          context,
-                                          LightColors.border,
-                                        ),
-                                ),
+                              borderRadius: BorderRadius.circular(12),
+                              child: SizedBox(
+                                width: 38,
+                                height: 34,
                                 child: Icon(
-                                  meal.isAvailable ? Icons.add : Icons.remove,
+                                  Icons.add_rounded,
                                   color: Colors.black.inTheme(
-                                    context,
-                                    LightColors.onGold,
-                                  ),
-                                  size: isLargeCard
-                                      ? 28
-                                      : constraints.maxWidth >= 300
-                                      ? 25
-                                      : constraints.maxWidth < 120
-                                      ? 17
-                                      : 22,
+                                    context, LightColors.onGold),
+                                  size: 23,
                                 ),
                               ),
                             ),
@@ -206,9 +192,9 @@ class MealCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                );
-              },
-            ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
