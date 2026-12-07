@@ -9,6 +9,7 @@ import '../../../../core/firebase/customer_identity_service.dart';
 import '../../../../core/session/customer_session_service.dart';
 import '../../../../core/localization/goodfood_localizations.dart';
 import '../../../menu/presentation/widgets/meal_image.dart';
+import '../../../notifications/data/services/notifications_service.dart';
 
 class CustomerFeedbackScreen extends StatefulWidget {
   const CustomerFeedbackScreen({
@@ -186,6 +187,15 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
           'createdAt': FieldValue.serverTimestamp(),
         });
       });
+      final orderData = _order ?? const <String, dynamic>{};
+      await NotificationsService(store: _store, auth: _auth).notifyNewReview(
+        orderId: widget.orderId,
+        orderDispId: orderData['disp_id']?.toString() ?? '',
+        tableNo: (orderData['table_no'] as num?)?.toInt() ?? 0,
+        rating: _overall,
+        notes: notes,
+        chefId: orderData['acceptedByChefId']?.toString(),
+      );
       // Best-effort denormalized totals for fast menu cards. Feedback itself is
       // already saved; a rules-denied aggregate update must not lose the rating.
       try {

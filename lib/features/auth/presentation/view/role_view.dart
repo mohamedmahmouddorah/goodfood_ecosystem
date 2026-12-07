@@ -77,7 +77,7 @@ class RoleView extends StatelessWidget {
             SafeArea(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 650;
+                  final wide = constraints.maxWidth >= 900;
                   return SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(
                       wide ? 40 : 22,

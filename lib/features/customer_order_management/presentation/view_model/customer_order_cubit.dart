@@ -12,6 +12,7 @@ import 'package:goodfood_ecosystem/features/customer_order_management/data/model
 import 'package:goodfood_ecosystem/features/customer_order_management/data/models/payment_model.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/presentation/view_model/customer_order_state.dart';
 import '../../../orders/data/services/customer_order_tracking.dart';
+import '../../../notifications/data/services/notifications_service.dart';
 
 class CustomerOrderCubit extends Cubit<CustomerOrderState> {
   CustomerOrderCubit({
@@ -175,6 +176,8 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
               }
             : payment.toMap(),
       });
+      await NotificationsService(store: store, auth: _auth ?? FirebaseEnvironment.auth)
+          .notifyPaymentUpdated(savedOrder);
       if (_secureCustomerFlow &&
           ((_auth ?? FirebaseEnvironment.auth).currentUser?.uid !=
                   savedOrder.customerId ||
@@ -252,6 +255,10 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
         ...createdOrder.toMap(),
         if (_secureCustomerFlow) 'created_at': FieldValue.serverTimestamp(),
       });
+      // Notifications are best-effort; a notification failure must never
+      // turn a successfully placed order into a failed checkout.
+      await NotificationsService(store: store, auth: _auth ?? FirebaseEnvironment.auth)
+          .notifyNewOrder(createdOrder);
       if (_secureCustomerFlow &&
           ((_auth ?? FirebaseEnvironment.auth).currentUser?.uid !=
                   customer!.uid ||

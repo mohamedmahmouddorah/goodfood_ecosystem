@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:rxdart/rxdart.dart';
 import '../../../customer_order_management/data/models/order_model.dart';
+import '../../../notifications/data/services/notifications_service.dart';
 import '../services/chef_identity_service.dart';
 import 'chef_orders_source.dart';
 
@@ -160,6 +161,8 @@ class ChefOrdersRepository implements ChefOrdersSource {
   Future<void> accept(String orderId) async {
     final uid = _currentUid();
     _validateId(orderId);
+    OrderModel? acceptedOrder;
+    String? chefName;
     try {
       await store.runTransaction((transaction) async {
         _checkSession(uid);
@@ -178,6 +181,8 @@ class ChefOrdersRepository implements ChefOrdersSource {
         if (order.status != OrderStatus.pending || !order.isUnassigned) {
           throw const ChefOrderConflict();
         }
+        acceptedOrder = order;
+        chefName = chef.name;
         transaction.update(reference, {
           'status': OrderStatus.preparing.name,
           'acceptedByChefId': chef.uid,
@@ -185,6 +190,10 @@ class ChefOrdersRepository implements ChefOrdersSource {
           'acceptedAt': FieldValue.serverTimestamp(),
         });
       });
+      if (acceptedOrder != null) {
+        await NotificationsService(store: store, auth: auth)
+            .notifyOrderAccepted(acceptedOrder!, chefName: chefName);
+      }
     } on FirebaseException catch (error) {
       // Once another chef owns it, the proposed rules intentionally revoke our
       // read access. A denied transaction is therefore also an unavailable item.
@@ -201,6 +210,7 @@ class ChefOrdersRepository implements ChefOrdersSource {
   Future<void> markReady(String orderId) async {
     final uid = _currentUid();
     _validateId(orderId);
+    OrderModel? readyOrder;
     await store.runTransaction((transaction) async {
       _checkSession(uid);
       final profile = await transaction.get(store.collection('users').doc(uid));
@@ -214,11 +224,16 @@ class ChefOrdersRepository implements ChefOrdersSource {
       if (order.status != OrderStatus.preparing || order.readyAt != null) {
         throw const ChefOrderConflict();
       }
+      readyOrder = order;
       transaction.update(reference, {
         'status': OrderStatus.ready.name,
         'readyAt': FieldValue.serverTimestamp(),
       });
     });
+    if (readyOrder != null) {
+      await NotificationsService(store: store, auth: auth)
+          .notifyOrderReady(readyOrder!);
+    }
   }
 
   String _currentUid() {

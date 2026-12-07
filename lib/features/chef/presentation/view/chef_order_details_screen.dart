@@ -8,6 +8,8 @@ import '../../../customer_order_management/data/models/order_model.dart';
 import '../../../menu/presentation/widgets/meal_image.dart';
 import '../../../orders/presentation/widgets/order_status_badge.dart';
 import '../../../orders/presentation/widgets/orders_palette.dart';
+import '../../../notifications/data/models/app_notification.dart';
+import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 import '../../data/repositories/chef_orders_source.dart';
 import '../view_model/chef_orders_cubit.dart';
 import '../view_model/chef_orders_state.dart';
@@ -29,7 +31,7 @@ class ChefOrderDetailsScreen extends StatelessWidget {
     // The two Firestore queries can update at different times.
     final lists = historyOnly
         ? [queues.history]
-        : [queues.active, queues.ready, queues.incoming];
+        : [queues.active, queues.ready, queues.incoming, queues.history];
     for (final orders in lists) {
       for (final order in orders) {
         if (order.docId == orderId) return order;
@@ -51,6 +53,7 @@ class ChefOrderDetailsScreen extends StatelessWidget {
       ),
       foregroundColor: Colors.white.inTheme(context, LightColors.text),
       title: const AppText('Order Details'),
+      actions: const [NotificationBellButton(role: NotificationRole.chef)],
     ),
     body: SafeArea(
       child: BlocConsumer<ChefOrdersCubit, ChefOrdersState>(
@@ -97,8 +100,7 @@ class ChefOrderDetailsScreen extends StatelessWidget {
             );
           }
           final order = _findOrder(state);
-          if (order == null ||
-              (!historyOnly && order.status == OrderStatus.canceled)) {
+          if (order == null) {
             return Center(
               child: AppText(
                 'This order is no longer available.',

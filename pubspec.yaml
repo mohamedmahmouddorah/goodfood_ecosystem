@@ -28,6 +28,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  audioplayers: ^6.1.0
   flutter:
     sdk: flutter
 
@@ -105,6 +106,7 @@ flutter:
   #   - images/a_dot_ham.jpeg
   - .env
   - assets/imgs/
+  - assets/sounds/
 
 
   # An image asset can refer to one or more resolution-specific "variants", see
