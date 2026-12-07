@@ -8,7 +8,7 @@ class CartCubit extends Cubit<CartState> {
   CartCubit({required this.repo}) : super(CartIntialState());
   final CartRepo repo;
   List<OrderItemModel> cartItems = [];
-  Future<void> addToCart(MealModel meal) async {
+  Future<void> addToCart(MealModel meal, {Map<String, String> selectedOptions = const {}, double? selectedPrice}) async {
     emit(AddToCartLoadingState(cartItems: cartItems));
     try {
       final OrderItemModel item = await repo.addtoCart(
@@ -17,13 +17,12 @@ class CartCubit extends Cubit<CartState> {
           mealName: meal.name,
           mealImage: meal.imageUrl,
           quantity: 1,
-          unitPrice: meal.price,
+          unitPrice: selectedPrice ?? meal.price,
+          selectedOptions: selectedOptions,
         ),
       );
-      int ind = cartItems.indexWhere((e) => e.mealId == item.mealId);
-      if(ind == -1){
-      cartItems.add(item);
-      }
+      int ind = cartItems.indexWhere((e) => e.cartKey == item.cartKey);
+      if (ind == -1) { cartItems.add(item); } else { cartItems[ind] = item; }
       emit(AddToCartSuccessState(item: item , cartItems:cartItems ));
     } catch (e) {
       emit(
@@ -36,8 +35,8 @@ class CartCubit extends Cubit<CartState> {
   }
   Future<void> removeFromCart (OrderItemModel item)async {
     try{
-       await repo.deleteFromCart(item.mealId);
-       int ind = cartItems.indexWhere((e) => e.mealId == item.mealId);
+       await repo.deleteFromCart(item.cartKey);
+       int ind = cartItems.indexWhere((e) => e.cartKey == item.cartKey);
        if(ind != -1){
        cartItems.removeAt(ind);
        }

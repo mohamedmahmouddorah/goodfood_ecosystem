@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'table_session_service.dart';
+import 'unload_hook.dart';
 final GlobalKey<NavigatorState> customerNavigatorKey =
     GlobalKey<NavigatorState>();
 
@@ -17,6 +20,7 @@ class CustomerRouteObserver extends NavigatorObserver {
     '/checkout',
     '/order_confirmed',
     '/orders',
+    '/customer_profile',
   };
 
   bool _isCustomerRoute(Route<dynamic>? route) {
@@ -76,6 +80,16 @@ class _CustomerInactivityGuardState extends State<CustomerInactivityGuard>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     TableSessionService.instance.configure(customerNavigatorKey);
+    // Closing the browser tab/window on web: end the session best-effort.
+    registerUnloadHook(() {
+      if (!CustomerRouteObserver.isCustomerFlow.value) return;
+      unawaited(
+        TableSessionService.instance.endSession(
+          reason: 'app_closed',
+          returnToWelcome: false,
+        ),
+      );
+    });
   }
 
   @override
@@ -86,12 +100,28 @@ class _CustomerInactivityGuardState extends State<CustomerInactivityGuard>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        CustomerRouteObserver.isCustomerFlow.value) {
+    if (!CustomerRouteObserver.isCustomerFlow.value) return;
+
+    if (state == AppLifecycleState.resumed) {
+      // Re-check the server so a session the admin closed while the app was
+      // in the background is never shown as still active.
+      unawaited(TableSessionService.instance.verifyWithServer());
       TableSessionService.instance.registerActivity();
+      return;
+    }
+
+    // `inactive` is intentionally ignored because it can be emitted for
+    // temporary system UI. `paused`/`detached` are the best-effort exit hooks.
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(
+        TableSessionService.instance.endSession(
+          reason: 'app_closed',
+          returnToWelcome: true,
+        ),
+      );
     }
   }
-
   void _handlePointerEvent(PointerEvent event) {
     if (!CustomerRouteObserver.isCustomerFlow.value) return;
     if (event is PointerDownEvent || event is PointerSignalEvent) {

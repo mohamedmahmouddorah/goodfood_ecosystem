@@ -21,39 +21,15 @@ class CategoryChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final children = [
-          for (final category in _items)
-            _chip(context, category, large: constraints.maxWidth >= 800),
-        ];
-        if (constraints.maxWidth >= 600) {
-          return SizedBox(
-            height: constraints.maxWidth >= 800 ? 52 : 40,
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var index = 0; index < children.length; index++) ...[
-                    if (index > 0) const SizedBox(width: 8),
-                    children[index],
-                  ],
-                ],
-              ),
-            ),
-          );
-        }
-        return SizedBox(
-          height: constraints.maxWidth >= 800 ? 52 : 40,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (_, index) => children[index],
-          ),
-        );
-      },
+    return SizedBox(
+      height: 42,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: _items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 9),
+        itemBuilder: (_, index) => _chip(context, _items[index]),
+      ),
     );
   }
 

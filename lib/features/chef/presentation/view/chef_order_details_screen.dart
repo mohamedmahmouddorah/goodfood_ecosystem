@@ -323,12 +323,16 @@ class ChefOrderDetailsScreen extends StatelessWidget {
                       height: 48,
                     ),
                   ),
-            title: Text(
-              meal.mealName,
-              style: TextStyle(
-                color: Colors.white.inTheme(context, LightColors.text),
-              ),
-            ),
+            title: Text(meal.mealName, style: TextStyle(color: Colors.white.inTheme(context, LightColors.text))),
+            subtitle: (meal.optionsLabel.isEmpty && meal.specialNotes == null)
+                ? null
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (meal.optionsLabel.isNotEmpty) Text(meal.optionsLabel, style: const TextStyle(fontSize: 12)),
+                      if (meal.specialNotes != null) Text('Note: ${meal.specialNotes}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
             trailing: Text(
               '×${meal.quantity}',
               style: TextStyle(

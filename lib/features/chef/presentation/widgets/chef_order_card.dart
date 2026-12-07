@@ -137,18 +137,11 @@ class ChefOrderCard extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            item.mealName,
-                            style: TextStyle(
-                              color: Colors.white.inTheme(
-                                context,
-                                LightColors.text,
-                              ),
-                              fontSize: 15,
-                            ),
-                          ),
-                        ),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(item.mealName, style: TextStyle(color: Colors.white.inTheme(context, LightColors.text), fontSize: 15)),
+                          if (item.optionsLabel.isNotEmpty) Text(item.optionsLabel, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                          if (item.specialNotes != null) Text('Note: ${item.specialNotes}', style: const TextStyle(fontSize: 11, color: Colors.orangeAccent, fontWeight: FontWeight.w600)),
+                        ])),
                         const SizedBox(width: 12),
                         Text(
                           '×${item.quantity}',

@@ -14,8 +14,11 @@ class ThemeCubit extends Cubit<ThemeMode> {
   final SharedPreferences _preferences;
   Future<void> _pendingSave = Future.value();
 
-  Future<void> toggle() {
-    final light = state != ThemeMode.light;
+  Future<void> toggle() => setLight(state != ThemeMode.light);
+
+  /// Selects light (true) or dark (false) explicitly and persists the choice.
+  Future<void> setLight(bool light) {
+    if ((state == ThemeMode.light) == light) return Future.value();
     emit(light ? ThemeMode.light : ThemeMode.dark);
     final save = _pendingSave.then((_) async {
       if (!await _preferences.setBool(preferenceKey, light)) {

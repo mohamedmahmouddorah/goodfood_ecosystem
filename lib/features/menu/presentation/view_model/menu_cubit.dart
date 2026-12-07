@@ -101,6 +101,11 @@ class MenuCubit extends Cubit<MenuState> {
     _emitVisible(category: () => category);
   }
 
+  void selectMinimumRating(double rating) {
+    if (rating == state.minimumRating) return;
+    _emitVisible(minimumRating: rating);
+  }
+
   void search(String text) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 100), () {
@@ -121,18 +126,21 @@ class MenuCubit extends Cubit<MenuState> {
     String? query,
     ValueGetter<MealCategory?>? category,
     bool? isFromCache,
+    double? minimumRating,
     bool newSnapshot = false,
     bool clearError = false,
   }) {
     if (isClosed) return;
     final q = query ?? state.query;
     final c = category == null ? state.category : category();
+    final minRating = minimumRating ?? state.minimumRating;
     emit(
       state.copyWith(
         status: clearError ? MenuStatus.success : state.status,
         query: q,
+        minimumRating: minRating,
         category: () => c,
-        meals: _index.search(q, category: c),
+        meals: _index.search(q, category: c, minimumRating: minRating),
         isFromCache: isFromCache ?? state.isFromCache,
         revision: newSnapshot ? state.revision + 1 : state.revision,
         isRefreshing: false,

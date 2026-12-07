@@ -13,12 +13,13 @@ class MealSearchIndex {
   final List<({String key, MealModel meal})> _entries;
 
   /// [prefix] must already be trimmed + lowercase.
-  List<MealModel> search(String prefix, {MealCategory? category}) {
+  List<MealModel> search(String prefix, {MealCategory? category, double minimumRating = 0}) {
     final result = <MealModel>[];
     for (var i = _lowerBound(prefix); i < _entries.length; i++) {
       final entry = _entries[i];
       if (!entry.key.startsWith(prefix)) break;
-      if (category == null || entry.meal.category == category) {
+      if ((category == null || entry.meal.category == category) &&
+          (minimumRating <= 0 || (entry.meal.ratingCount > 0 && entry.meal.ratingAverage >= minimumRating))) {
         result.add(entry.meal);
       }
     }

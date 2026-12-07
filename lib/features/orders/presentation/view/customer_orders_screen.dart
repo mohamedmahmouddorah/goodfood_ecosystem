@@ -9,6 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/app_bottom_navigation_bar.dart';
 import '../../../customer_order_management/data/models/order_model.dart';
+import '../../../customer_profile/presentation/view/customer_profile_screen.dart';
 import '../../data/repositories/customer_orders_repository.dart';
 import '../view_models/orders_cubit.dart';
 import '../view_models/orders_state.dart';
@@ -171,7 +172,7 @@ class _OrdersViewState extends State<_OrdersView> {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 800;
     final navigationItems = const [
-      AppNavigationItem(label: 'Home', icon: Icons.home_outlined),
+      AppNavigationItem(label: 'Profile', icon: Icons.person_outline),
       AppNavigationItem(label: 'Menu', icon: Icons.restaurant_menu_outlined),
       AppNavigationItem(label: 'Orders', icon: Icons.receipt_long_outlined),
     ];
@@ -179,7 +180,7 @@ class _OrdersViewState extends State<_OrdersView> {
     void navigate(int index) {
       switch (index) {
         case 0:
-          Navigator.of(context).pushNamed('/customer_details');
+          openCustomerProfile(context, replace: true);
           break;
         case 1:
           if (Navigator.of(context).canPop()) {

@@ -104,6 +104,15 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
       await TableSessionService.instance.startSession(
         tableNo: tableno,
         sessionId: sessionId,
+        guests: noofguests,
+        customerName: custName,
+      );
+    } else {
+      // Editing details of the running session: keep the live info in sync.
+      await TableSessionService.instance.updateCustomerDetails(
+        tableNo: tableno,
+        guests: noofguests,
+        customerName: custName,
       );
     }
 

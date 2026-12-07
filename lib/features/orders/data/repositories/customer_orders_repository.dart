@@ -19,12 +19,13 @@ class CustomerOrdersRepository {
     bool asAdmin = false,
   }) async {
     final user = auth.currentUser;
-    if (user == null ||
-        (asAdmin &&
-            (user.isAnonymous ||
-                (await user.getIdTokenResult()).claims?['admin'] != true))) {
+    if (user == null || (asAdmin && user.isAnonymous)) {
       throw StateError('Delivery confirmation is not authorized.');
     }
+    // Same rule as AdminRepository.watchClaimedAdmin: an admin is accepted
+    // through the custom claim OR a verified profile (case-insensitive).
+    final hasAdminClaim =
+        asAdmin && (await user.getIdTokenResult()).claims?['admin'] == true;
 
     final ref = store.collection('orders').doc(orderId);
     Future<void> confirm() => store.runTransaction((transaction) async {
@@ -32,7 +33,11 @@ class CustomerOrdersRepository {
         final profile = (await transaction.get(
           store.collection('users').doc(user.uid),
         )).data();
-        if (profile?['role'] != 'Admin' || profile?['status'] != 'Active') {
+        final role = profile?['role']?.toString().trim().toLowerCase();
+        final status = profile?['status']?.toString().trim().toLowerCase();
+        final profileOk = role == 'admin' && (status == null || status == 'active');
+        final claimOk = hasAdminClaim && status != 'inactive';
+        if (!profileOk && !claimOk) {
           throw StateError('Delivery confirmation is not authorized.');
         }
       }
