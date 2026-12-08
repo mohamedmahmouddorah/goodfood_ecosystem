@@ -12,6 +12,7 @@ import '../../../menu/presentation/view/menu_management_screen.dart';
 import '../../../menu/presentation/widgets/menu_palette.dart';
 import '../view_model/admin_orders_cubit.dart';
 import 'admin_orders_view.dart';
+import 'admin_device_assignments_screen.dart';
 import 'admin_table_sessions_screen.dart';
 import '../widgets/admin_widgets.dart';
 import '../../../staff_profile/presentation/view/staff_profile_screen.dart';
@@ -284,6 +285,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     'Manage Chefs',
                     Icons.people_outline,
                     const ChefManagementScreen(),
+                  ),
+                  _Action(
+                    'Tablet Assignments',
+                    Icons.tablet_mac_outlined,
+                    const AdminDeviceAssignmentsScreen(),
                   ),
                   _Action(
                     'Table Sessions',

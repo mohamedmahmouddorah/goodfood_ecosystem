@@ -227,10 +227,15 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
           : null;
       step = 'create order';
       final sessionId = await CustomerSessionService.currentSessionId();
+      final assignedTableNo =
+          tableNo ?? TableSessionService.instance.activeTableNo;
+      if (assignedTableNo == null) {
+        throw StateError('Start a table session before placing an order.');
+      }
       order = OrderModel(
         customerId: customer?.uid,
         sessionId: sessionId,
-        tableNo: tableNo ?? 1,
+        tableNo: assignedTableNo,
         noOfGuests: noOfGuests ?? 1,
         meals: List<OrderItemModel>.from(items),
         paymentData: null,

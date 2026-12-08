@@ -31,5 +31,35 @@ service cloud.firestore {
       allow create, update: if isAdmin() && validMeal();
       allow delete: if isAdmin();
     }
+
+    match /tablet_devices/{tabletId} {
+      // A signed-in tablet can resolve the assignment for its own local ID.
+      // Admins can list all devices from the control panel.
+      allow read: if request.auth != null;
+
+      // Initial setup is create-only. Reassignments are restricted to admins.
+      allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly([
+            'tabletId', 'tableNo', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.tabletId == tabletId
+          && request.resource.data.tableNo is int
+          && request.resource.data.tableNo >= 1
+          && request.resource.data.tableNo <= 10
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'tableNo', 'updatedAt', 'updatedBy'
+          ])
+          && request.resource.data.tableNo is int
+          && request.resource.data.tableNo >= 1
+          && request.resource.data.tableNo <= 10
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.updatedBy == request.auth.uid;
+
+      allow delete: if isAdmin();
+    }
   }
 }

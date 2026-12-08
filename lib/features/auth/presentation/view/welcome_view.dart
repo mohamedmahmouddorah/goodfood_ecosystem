@@ -7,12 +7,72 @@ import 'package:goodfood_ecosystem/core/constants/app_colors.dart';
 import 'package:goodfood_ecosystem/core/constants/app_fonts.dart';
 import 'package:goodfood_ecosystem/core/session/customer_session_service.dart';
 import 'package:goodfood_ecosystem/core/session/table_session_service.dart';
+import 'package:goodfood_ecosystem/core/session/tablet_device_service.dart';
 import 'package:goodfood_ecosystem/core/firebase/firebase_environment.dart';
+import 'package:goodfood_ecosystem/features/auth/presentation/view/device_setup_screen.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_item_model.dart';
 
 class WelcomeView extends StatelessWidget {
   const WelcomeView({super.key});
+
+  Future<void> _startOrdering(BuildContext context) async {
+    try {
+      if (FirebaseEnvironment.useOwnedCustomerOrders) {
+        final auth = FirebaseEnvironment.auth;
+        if (auth.currentUser?.isAnonymous != true) {
+          if (auth.currentUser != null) await auth.signOut();
+          await auth.signInAnonymously();
+        }
+      } else if (FirebaseEnvironment.auth.currentUser == null) {
+        await FirebaseEnvironment.auth.signInAnonymously();
+      }
+
+      final assignment =
+          await TabletDeviceService.instance.currentAssignment();
+      if (assignment == null) {
+        final configured = await Navigator.of(context).push<bool>(
+          MaterialPageRoute<bool>(
+            builder: (_) => const DeviceSetupScreen(),
+          ),
+        );
+        if (configured != true || !context.mounted) return;
+      }
+
+      // If the previous customer returned to Welcome manually, close that
+      // Firestore session before creating the next one.
+      await TableSessionService.instance.endSession(
+        reason: 'new_customer_started',
+        returnToWelcome: false,
+      );
+      await CustomerSessionService.startNewSession();
+      // In owned-order mode, rotate anonymous Firebase identity too;
+      // otherwise Firebase would restore the previous tablet guest.
+      if (FirebaseEnvironment.useOwnedCustomerOrders) {
+        await FirebaseEnvironment.auth.signOut();
+        await FirebaseEnvironment.auth.signInAnonymously();
+      }
+      final cartBoxName = FirebaseEnvironment.useEmulators
+          ? 'cartBox_chef_emulator'
+          : 'cartBox';
+      if (Hive.isBoxOpen(cartBoxName)) {
+        await Hive.box<OrderItemModel>(cartBoxName).clear();
+      }
+      if (context.mounted) {
+        Navigator.pushNamed(context, '/customer_details');
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not start a new customer session. Please try again.',
+            ),
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -180,40 +240,7 @@ class WelcomeView extends StatelessWidget {
           width: centered ? double.infinity : 360 * scale,
           height: 64 * scale,
           child: ElevatedButton(
-            onPressed: () async {
-              try {
-                // If the previous customer returned to Welcome manually,
-                // close that Firestore session before creating the next one.
-                await TableSessionService.instance.endSession(
-                  reason: 'new_customer_started',
-                  returnToWelcome: false,
-                );
-                await CustomerSessionService.startNewSession();
-                // In owned-order mode, rotate anonymous Firebase identity too;
-                // otherwise Firebase would restore the previous tablet guest.
-                if (FirebaseEnvironment.useOwnedCustomerOrders) {
-                  await FirebaseEnvironment.auth.signOut();
-                  await FirebaseEnvironment.auth.signInAnonymously();
-                }
-                final cartBoxName = FirebaseEnvironment.useEmulators
-                    ? 'cartBox_chef_emulator'
-                    : 'cartBox';
-                if (Hive.isBoxOpen(cartBoxName)) {
-                  await Hive.box<OrderItemModel>(cartBoxName).clear();
-                }
-                if (context.mounted) {
-                  Navigator.pushNamed(context, '/customer_details');
-                }
-              } catch (_) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Could not start a new customer session. Please try again.'),
-                    ),
-                  );
-                }
-              }
-            },
+            onPressed: () => _startOrdering(context),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.goldDark.inTheme(
                 context,

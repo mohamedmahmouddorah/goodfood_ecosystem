@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../firebase/firebase_environment.dart';
 import 'customer_session_service.dart';
+import 'tablet_device_service.dart';
 
 enum TableSessionStatus { none, active, idle, ended }
 
@@ -87,7 +88,8 @@ class TableSessionService {
   static const idleDuration = Duration(minutes: 5);
   static const postDeliveryGrace = Duration(minutes: 30);
   static const activeOrderRecheck = Duration(seconds: 5);
-  static const autoAssignmentTableCount = 10;
+  static const autoAssignmentTableCount =
+      TabletDeviceService.maxTableNumber;
 
   FirebaseFirestore get _store => FirebaseEnvironment.store;
   FirebaseAuth get _auth => FirebaseEnvironment.auth;
@@ -173,9 +175,12 @@ class TableSessionService {
       'lastActivityAt': FieldValue.serverTimestamp(),
       'endedAt': null,
       'endReason': null,
+      'tabletId': await TabletDeviceService.instance.tabletId(),
     };
 
-    final assignedTableNo = tableNo == null
+    final configuredTableNo =
+        tableNo ?? await TabletDeviceService.instance.currentTableNo();
+    final assignedTableNo = configuredTableNo == null
         ? await _startSessionAtFirstAvailableTable(
             ref,
             sessionData,
@@ -185,7 +190,7 @@ class TableSessionService {
             ref,
             sessionData,
             effectiveId,
-            tableNo,
+            configuredTableNo,
           );
 
     _sessionDocumentId = ref.id;
