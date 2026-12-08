@@ -232,6 +232,10 @@ const arabicMessages = <String, String>{
   'Something went wrong. please try again later.': 'حدث خطأ. حاول لاحقًا',
   'Customer Details': 'بيانات العميل',
   'Your Details': 'بياناتك',
+  'Please enter your details to start ordering.':
+      'أدخل بياناتك لبدء الطلب.',
+  'All demo tables are occupied. Please try again later.':
+      'كل طاولات العرض مشغولة. حاول مرة أخرى لاحقًا.',
   'Table Number': 'رقم الطاولة',
   'Number of Guests': 'عدد الضيوف',
   'Your Name (Optional)': 'اسمك (اختياري)',

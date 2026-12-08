@@ -86,7 +86,7 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
   int? noOfGuests;
   String? name;
   Future<void> setCustomerDeyails({
-    required int tableno,
+    required int? tableno,
     required int noofguests,
     String? custName,
     bool startTableSession = true,
@@ -94,32 +94,35 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
     pendingOrderId = null;
     order = null;
     trackingWarning = null;
-    tableNo = tableno;
     noOfGuests = noofguests;
     name = custName;
 
-    // A new customer flow becomes visible to the admin only after the
-    // customer has selected/confirmed the table number.
+    late final int assignedTableNo;
     if (startTableSession) {
       final sessionId = await CustomerSessionService.currentSessionId();
-      await TableSessionService.instance.startSession(
+      assignedTableNo = await TableSessionService.instance.startSession(
         tableNo: tableno,
         sessionId: sessionId,
         guests: noofguests,
         customerName: custName,
       );
     } else {
-      // Editing details of the running session: keep the live info in sync.
+      final currentTableNo = tableno ?? tableNo;
+      if (currentTableNo == null) {
+        throw StateError('The current customer session has no table assignment.');
+      }
       await TableSessionService.instance.updateCustomerDetails(
-        tableNo: tableno,
+        tableNo: currentTableNo,
         guests: noofguests,
         customerName: custName,
       );
+      assignedTableNo = currentTableNo;
     }
 
+    tableNo = assignedTableNo;
     emit(
       CustomerDeatailsSuccessState(
-        tableNo: tableNo!,
+        tableNo: assignedTableNo,
         guests: noOfGuests!,
         name: name,
       ),

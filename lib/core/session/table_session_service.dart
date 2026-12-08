@@ -9,6 +9,15 @@ import 'customer_session_service.dart';
 
 enum TableSessionStatus { none, active, idle, ended }
 
+class NoAvailableTableException implements Exception {
+  const NoAvailableTableException(this.maxTables);
+
+  final int maxTables;
+
+  @override
+  String toString() => 'No tables are available (1-$maxTables).';
+}
+
 /// Immutable snapshot of the customer's table session, as last confirmed by
 /// Firestore. UI must read this instead of caching session state locally.
 class TableSessionInfo {
@@ -78,6 +87,7 @@ class TableSessionService {
   static const idleDuration = Duration(minutes: 5);
   static const postDeliveryGrace = Duration(minutes: 30);
   static const activeOrderRecheck = Duration(seconds: 5);
+  static const autoAssignmentTableCount = 10;
 
   FirebaseFirestore get _store => FirebaseEnvironment.store;
   FirebaseAuth get _auth => FirebaseEnvironment.auth;
@@ -109,16 +119,18 @@ class TableSessionService {
     _navigatorKey = navigatorKey;
   }
 
-  /// Starts the Firestore session using the same ID used by local order tracking.
-  /// Called after the customer has entered the table number.
-  Future<String> startSession({
-    required int tableNo,
+  /// Starts a Firestore session, choosing the first free demo table when none
+  /// has been assigned to this tablet yet.
+  Future<int> startSession({
+    int? tableNo,
     required String sessionId,
     int? guests,
     String? customerName,
   }) async {
-    if (tableNo <= 0 || sessionId.trim().isEmpty) {
-      throw ArgumentError('A valid table number and session ID are required.');
+    if ((tableNo != null && tableNo <= 0) || sessionId.trim().isEmpty) {
+      throw ArgumentError(
+        'A valid session ID and optional table number are required.',
+      );
     }
 
     await _stopLocalTimers();
@@ -153,7 +165,59 @@ class TableSessionService {
       }
     } catch (_) {}
 
-    // A table has one tablet, so close any stale active session for this table.
+    final ref = _store.collection('table_sessions').doc(effectiveId);
+    final sessionData = {
+      'sessionId': effectiveId,
+      'status': 'active',
+      'startedAt': FieldValue.serverTimestamp(),
+      'lastActivityAt': FieldValue.serverTimestamp(),
+      'endedAt': null,
+      'endReason': null,
+    };
+
+    final assignedTableNo = tableNo == null
+        ? await _startSessionAtFirstAvailableTable(
+            ref,
+            sessionData,
+            effectiveId,
+          )
+        : await _startSessionAtAssignedTable(
+            ref,
+            sessionData,
+            effectiveId,
+            tableNo,
+          );
+
+    _sessionDocumentId = ref.id;
+    _sessionId = effectiveId;
+    _tableNo = assignedTableNo;
+    _ending = false;
+    _lastActivityWriteAt = null;
+    _listenerRetries = 0;
+
+    final now = DateTime.now();
+    sessionInfo.value = TableSessionInfo(
+      status: TableSessionStatus.active,
+      sessionId: effectiveId,
+      tableNo: assignedTableNo,
+      startedAt: now,
+      lastActivityAt: now,
+      customerName: customerName,
+      guests: guests,
+    );
+
+    _listen(ref);
+    _resetIdleTimer();
+    _startHeartbeat();
+    return assignedTableNo;
+  }
+
+  Future<int> _startSessionAtAssignedTable(
+    DocumentReference<Map<String, dynamic>> ref,
+    Map<String, Object?> sessionData,
+    String effectiveId,
+    int tableNo,
+  ) async {
     final existing = await _store
         .collection('table_sessions')
         .where('tableNo', isEqualTo: tableNo)
@@ -170,39 +234,106 @@ class TableSessionService {
       }
     }
 
-    final ref = _store.collection('table_sessions').doc(effectiveId);
-    await ref.set({
-      'sessionId': effectiveId,
-      'tableNo': tableNo,
-      'status': 'active',
-      'startedAt': FieldValue.serverTimestamp(),
-      'lastActivityAt': FieldValue.serverTimestamp(),
-      'endedAt': null,
-      'endReason': null,
+    await ref.set({...sessionData, 'tableNo': tableNo});
+    return tableNo;
+  }
+
+  Future<int> _startSessionAtFirstAvailableTable(
+    DocumentReference<Map<String, dynamic>> ref,
+    Map<String, Object?> sessionData,
+    String effectiveId,
+  ) async {
+    final activeSessions = await _store
+        .collection('table_sessions')
+        .where('status', whereIn: const ['active', 'idle'])
+        .get(const GetOptions(source: Source.server));
+    final sessionReferences =
+        <String, DocumentReference<Map<String, dynamic>>>{};
+    for (final document in activeSessions.docs) {
+      if (document.id == effectiveId) continue;
+      final tableNo = (document.data()['tableNo'] as num?)?.toInt();
+      if (tableNo != null &&
+          tableNo >= 1 &&
+          tableNo <= autoAssignmentTableCount) {
+        sessionReferences[document.id] = document.reference;
+      }
+    }
+
+    // Lock documents serialize competing assignments. Session status remains
+    // the source of truth, so stale locks do not keep ended sessions occupied.
+    final lockReferences =
+        List<DocumentReference<Map<String, dynamic>>>.generate(
+          autoAssignmentTableCount,
+          (index) => _store
+              .collection('table_sessions')
+              .doc('_auto_table_lock_${index + 1}'),
+        );
+
+    return _store.runTransaction<int>((transaction) async {
+      final lockSnapshots = <DocumentSnapshot<Map<String, dynamic>>>[];
+      for (final lockReference in lockReferences) {
+        lockSnapshots.add(await transaction.get(lockReference));
+      }
+
+      for (final lockSnapshot in lockSnapshots) {
+        final lockSessionId = lockSnapshot.data()?['sessionId'];
+        if (lockSessionId is String &&
+            lockSessionId.isNotEmpty &&
+            lockSessionId != effectiveId) {
+          sessionReferences.putIfAbsent(
+            lockSessionId,
+            () => _store.collection('table_sessions').doc(lockSessionId),
+          );
+        }
+      }
+
+      final sessionSnapshots =
+          <String, DocumentSnapshot<Map<String, dynamic>>>{};
+      for (final entry in sessionReferences.entries) {
+        sessionSnapshots[entry.key] = await transaction.get(entry.value);
+      }
+
+      final occupiedTables = <int>{};
+      for (final snapshot in sessionSnapshots.values) {
+        final data = snapshot.data();
+        if (data == null || !['active', 'idle'].contains(data['status'])) {
+          continue;
+        }
+        final tableNo = (data['tableNo'] as num?)?.toInt();
+        if (tableNo != null &&
+            tableNo >= 1 &&
+            tableNo <= autoAssignmentTableCount) {
+          occupiedTables.add(tableNo);
+        }
+      }
+
+      final tableNo = firstAvailableTableNo(
+        occupiedTables,
+        maxTables: autoAssignmentTableCount,
+      );
+      transaction.set(lockReferences[tableNo - 1], {
+        'status': 'allocation_lock',
+        'sessionId': effectiveId,
+        'tableNo': tableNo,
+      });
+      transaction.set(ref, {...sessionData, 'tableNo': tableNo});
+      return tableNo;
     });
+  }
 
-    _sessionDocumentId = ref.id;
-    _sessionId = effectiveId;
-    _tableNo = tableNo;
-    _ending = false;
-    _lastActivityWriteAt = null;
-    _listenerRetries = 0;
+  static int firstAvailableTableNo(
+    Iterable<int> occupiedTables, {
+    int maxTables = autoAssignmentTableCount,
+  }) {
+    if (maxTables < 1) {
+      throw ArgumentError.value(maxTables, 'maxTables', 'Must be positive.');
+    }
 
-    final now = DateTime.now();
-    sessionInfo.value = TableSessionInfo(
-      status: TableSessionStatus.active,
-      sessionId: effectiveId,
-      tableNo: tableNo,
-      startedAt: now,
-      lastActivityAt: now,
-      customerName: customerName,
-      guests: guests,
-    );
-
-    _listen(ref);
-    _resetIdleTimer();
-    _startHeartbeat();
-    return effectiveId;
+    final occupied = occupiedTables.toSet();
+    for (var tableNo = 1; tableNo <= maxTables; tableNo++) {
+      if (!occupied.contains(tableNo)) return tableNo;
+    }
+    throw NoAvailableTableException(maxTables);
   }
 
   /// Keeps the live session info in sync after the customer edits their
