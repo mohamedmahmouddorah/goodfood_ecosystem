@@ -398,7 +398,32 @@ const arabicMessages = <String, String>{
   'Something went wrong. please try again later.': 'حدث خطأ. حاول لاحقًا',
   'Customer Details': 'بيانات العميل',
   'Your Details': 'بياناتك',
+  'Please enter your details to start ordering.':
+      'أدخل بياناتك لبدء الطلب.',
+  'All demo tables are occupied. Please try again later.':
+      'كل طاولات العرض مشغولة. حاول مرة أخرى لاحقًا.',
   'Table Number': 'رقم الطاولة',
+  'Table number': 'رقم الطاولة',
+  'Device Setup': 'إعداد الجهاز',
+  'Assign this tablet to a table': 'ربط هذا الجهاز اللوحي بطاولة',
+  'Choose where this device is placed. Orders started here will be sent with this table number automatically.':
+      'اختر مكان الجهاز داخل المطعم. ستُرسل الطلبات من هذا الجهاز مرتبطة برقم الطاولة تلقائيًا.',
+  'Save and continue': 'حفظ ومتابعة',
+  'Saving...': 'جارٍ الحفظ...',
+  'This tablet already has an assignment. Restart the app and try again.':
+      'هذا الجهاز مرتبط بطاولة بالفعل. أعد تشغيل التطبيق وحاول مجددًا.',
+  'Could not save this tablet assignment. Check the connection and try again.':
+      'تعذّر حفظ ربط الجهاز بالطاولة. تحقق من الاتصال وحاول مجددًا.',
+  'Tablet Assignments': 'ربط الأجهزة بالطاولات',
+  'Tablet ID': 'معرّف الجهاز اللوحي',
+  'Assigned table': 'الطاولة المرتبطة',
+  'No tablets have been set up yet.': 'لم يتم إعداد أي أجهزة لوحية بعد.',
+  'Save': 'حفظ',
+  'Invalid table number for tablet {0}.':
+      'رقم الطاولة المرتبط بالجهاز {0} غير صالح.',
+  'Tablet assigned to Table {0}.': 'تم ربط الجهاز بالطاولة {0}.',
+  'Could not update tablet assignment: {0}': 'تعذّر تحديث ربط الجهاز بالطاولة: {0}',
+  'Could not load tablet assignments: {0}': 'تعذّر تحميل ربط الأجهزة بالطاولات: {0}',
   'Number of Guests': 'عدد الضيوف',
   'Your Name (Optional)': 'اسمك (اختياري)',
   'Your Name': 'اسمك',
@@ -688,6 +713,8 @@ const arabicTemplates = <String, String>{
   'Choose up to {0}': 'اختار لحد {0}',
   'Table {0} • {1} items': 'الطاولة {0} • {1} أصناف',
   'Table {0}': 'الطاولة {0}',
+  'Tablet {0} has an invalid table number.':
+      'رقم الطاولة المرتبط بالجهاز {0} غير صالح.',
   'Order {0}': 'الطلب {0}',
   'Qty: {0}': 'الكمية: {0}',
   '{0} items': '{0} أصناف',

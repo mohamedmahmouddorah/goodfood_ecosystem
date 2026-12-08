@@ -1,5 +1,6 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:goodfood_ecosystem/core/localization/goodfood_localizations.dart';
+import 'package:goodfood_ecosystem/core/session/table_session_service.dart';
 import 'package:flutter/material.dart';
 import 'package:goodfood_ecosystem/features/chef_bot/chef_bot_overlay.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,7 +26,6 @@ class CustomerDetailsView extends StatefulWidget {
 
 class _CustomerDetailsViewState extends State<CustomerDetailsView> {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
-  late final TextEditingController tableCont;
   final quantityKey = GlobalKey<FormFieldState<int>>();
   bool _initializedEditValues = false;
   late final TextEditingController nameCont;
@@ -33,7 +33,6 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
   @override
   void initState() {
     super.initState();
-    tableCont = TextEditingController();
     nameCont = TextEditingController();
   }
 
@@ -42,7 +41,6 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
     super.didChangeDependencies();
     if (widget.editMode && !_initializedEditValues) {
       final customer = context.read<CustomerOrderCubit>();
-      tableCont.text = customer.tableNo?.toString() ?? '';
       nameCont.text = customer.name ?? '';
       _initializedEditValues = true;
     }
@@ -50,7 +48,6 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
 
   @override
   void dispose() {
-    tableCont.dispose();
     nameCont.dispose();
     super.dispose();
   }
@@ -181,7 +178,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                             AppText(
                               widget.editMode
                                   ? 'Update your customer details.'
-                                  : 'Please enter your table information to start ordering.',
+                                  : 'Please enter your details to start ordering.',
                               style: AppFonts.subTitle
                                   .inTheme(context, LightColors.secondaryText)
                                   .copyWith(
@@ -193,20 +190,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                                   ),
                             ),
                             SizedBox(height: wide ? 34 : 24),
-                            if (wide)
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: _tableField()),
-                                  SizedBox(width: 24),
-                                  Expanded(child: _guestsField()),
-                                ],
-                              )
-                            else ...[
-                              _tableField(),
-                              SizedBox(height: 12),
-                              _guestsField(),
-                            ],
+                            _guestsField(),
                             SizedBox(height: wide ? 12 : 4),
                             _nameField(),
                             SizedBox(height: wide ? 28 : 18),
@@ -218,7 +202,9 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                                   if (!formKey.currentState!.validate()) return;
                                   try {
                                     await orderCubit.setCustomerDeyails(
-                                      tableno: int.parse(tableCont.text),
+                                      tableno: widget.editMode
+                                          ? orderCubit.tableNo
+                                          : null,
                                       noofguests:
                                           quantityKey.currentState!.value!,
                                       custName: nameCont.text.trim().isEmpty
@@ -231,7 +217,11 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          'Could not start table session: $error',
+                                          error is NoAvailableTableException
+                                              ? context.tr(
+                                                  'All demo tables are occupied. Please try again later.',
+                                                )
+                                              : 'Could not start table session: $error',
                                         ),
                                       ),
                                     );
@@ -298,24 +288,6 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
       ),
     );
   }
-
-  Widget _tableField() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      AppText(
-        'Table Number',
-        style: AppFonts.boldSubTitleWhite18
-            .inTheme(context, LightColors.text)
-            .copyWith(fontSize: 18),
-      ),
-      SizedBox(height: 8),
-      AppTextFields(
-        cont: tableCont,
-        hintTxt: 'Enter table number',
-        type: AppFieldsType.tableNo,
-      ),
-    ],
-  );
 
   Widget _guestsField() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
