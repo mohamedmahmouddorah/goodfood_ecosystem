@@ -187,9 +187,9 @@ class _OrdersViewState extends State<_OrdersView> {
           openCustomerProfile(context, replace: true);
           break;
         case 1:
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-          }
+          // Tracking may have been opened from the confirmation page. Returning
+          // with pop() would reveal that stale confirmation route again.
+          Navigator.of(context).pushNamedAndRemoveUntil('/menu', (route) => false);
           break;
       }
     }

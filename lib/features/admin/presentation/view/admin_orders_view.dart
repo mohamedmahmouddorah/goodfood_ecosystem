@@ -1,6 +1,8 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../../core/firebase/firebase_environment.dart';
 
 import '../../../../core/localization/goodfood_localizations.dart';
 import '../../../customer_order_management/data/models/order_model.dart';
@@ -374,6 +376,28 @@ class AdminOrderDetailsScreen extends StatelessWidget {
                         ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 20),
+                const AdminSectionTitle('Customer Feedback'),
+                StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseEnvironment.store.collection('ratings').doc(order.docId).snapshots(),
+                  builder: (context, feedbackSnapshot) {
+                    if (!feedbackSnapshot.hasData) return const AdminPanel(child: Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())));
+                    final feedback = feedbackSnapshot.data!.data();
+                    if (feedback == null) return const AdminPanel(child: AppText('No feedback submitted yet.'));
+                    final meals = (feedback['mealRatings'] as List?) ?? const [];
+                    final notes = feedback['notes'] as String?;
+                    return AdminPanel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Overall rating: ${feedback['overallRating'] ?? '—'}/5', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 8),
+                      const AppText('Meal ratings', style: TextStyle(fontWeight: FontWeight.w700)),
+                      if (meals.isEmpty) const AppText('No individual meal ratings.'),
+                      for (final meal in meals) if (meal is Map) Padding(padding: const EdgeInsets.only(top: 5), child: AppText('${meal['mealName'] ?? meal['name'] ?? meal['mealId'] ?? 'Meal'} · ${meal['rating'] ?? '—'}/5')),
+                      const SizedBox(height: 10),
+                      const AppText('Comment', style: TextStyle(fontWeight: FontWeight.w700)),
+                      AppText(notes?.trim().isNotEmpty == true ? notes! : 'No written comment'),
+                    ]));
+                  },
                 ),
                 const SizedBox(height: 20),
                 const AdminSectionTitle('Stored order totals'),

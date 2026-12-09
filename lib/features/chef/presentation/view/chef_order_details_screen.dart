@@ -412,7 +412,9 @@ class _CustomerFeedbackState extends State<_CustomerFeedback> {
                     style: TextStyle(color: muted),
                   );
                 }
-                final notes = feedback.notes;
+                final rating = feedback['overallRating'] as num;
+                final notes = feedback['notes'] as String?;
+                final mealRatings = (feedback['mealRatings'] as List?) ?? const [];
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -423,7 +425,7 @@ class _CustomerFeedbackState extends State<_CustomerFeedback> {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: List.generate(5, (index) {
-                            final remaining = feedback.rating - index;
+                            final remaining = rating - index;
                             return Icon(
                               remaining >= 1
                                   ? Icons.star
@@ -436,15 +438,21 @@ class _CustomerFeedbackState extends State<_CustomerFeedback> {
                           }),
                         ),
                         Text(
-                          '${feedback.rating.toStringAsFixed(1)}/5',
+                          '${rating.toStringAsFixed(1)}/5',
                           style: TextStyle(color: textColor),
                         ),
                       ],
                     ),
-                    if (notes != null && notes.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(notes, style: TextStyle(color: textColor)),
-                    ],
+                    const SizedBox(height: 10),
+                    Text('Meal ratings', style: TextStyle(color: textColor, fontWeight: FontWeight.w600)),
+                    if (mealRatings.isEmpty) Text('No individual meal ratings.', style: TextStyle(color: muted)),
+                    for (final item in mealRatings) if (item is Map) Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text('${item['mealName'] ?? item['name'] ?? item['mealId'] ?? 'Meal'} · ${item['rating'] ?? '—'}/5', style: TextStyle(color: muted)),
+                    ),
+                    const SizedBox(height: 10),
+                    Text('Comment', style: TextStyle(color: textColor, fontWeight: FontWeight.w600)),
+                    Text(notes?.trim().isNotEmpty == true ? notes! : 'No written comment', style: TextStyle(color: notes?.trim().isNotEmpty == true ? textColor : muted)),
                   ],
                 );
               },

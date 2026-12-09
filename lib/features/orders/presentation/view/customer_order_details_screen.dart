@@ -1,11 +1,14 @@
 import 'package:goodfood_ecosystem/core/theme/light_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/firebase/firebase_environment.dart';
 import '../../../../core/localization/goodfood_localizations.dart';
 import '../../../customer_order_management/data/models/order_item_model.dart';
 import '../../../customer_order_management/data/models/order_model.dart';
+import '../../../customer_order_management/data/models/payment_model.dart';
 import '../../../menu/presentation/widgets/meal_image.dart';
 import '../view_models/orders_cubit.dart';
 import '../view_models/orders_state.dart';
@@ -14,6 +17,7 @@ import '../widgets/order_cancellation_reason.dart';
 import '../widgets/order_status_badge.dart';
 import '../widgets/orders_palette.dart';
 import '../../../notifications/data/models/app_notification.dart';
+import '../../../notifications/data/services/notifications_service.dart';
 import '../../../notifications/presentation/widgets/notification_bell_button.dart';
 
 class CustomerOrderDetailsScreen extends StatelessWidget {
@@ -87,6 +91,71 @@ class CustomerOrderDetailsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             _orderInfo(context, order),
+            if (customerId != null && customerId == order.customerId)
+              StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                stream: FirebaseEnvironment.store
+                    .collection('orders')
+                    .doc(order.docId)
+                    .snapshots(),
+                builder: (context, paymentSnapshot) {
+                  final paid = paymentSnapshot.data?.data()?['payment_status'] == 'paid';
+                  if (paid) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: SizedBox(
+                      height: 50,
+                      child: FilledButton.icon(
+                        onPressed: paymentSnapshot.connectionState == ConnectionState.waiting
+                            ? null
+                            : () async {
+                                try {
+                                  if (FirebaseEnvironment.auth.currentUser?.uid !=
+                                      order.customerId) {
+                                    throw StateError('Customer identity mismatch');
+                                  }
+                                  await FirebaseEnvironment.store
+                                      .collection('orders')
+                                      .doc(order.docId)
+                                      .update({
+                                    'payment_data': {
+                                      'payment_method': PaymentMethod.cash.name,
+                                      'payment_date': FieldValue.serverTimestamp(),
+                                    },
+                                    'payment_status': 'paid',
+                                  });
+                                  // This screen has its own Pay Now flow and
+                                  // does not pass through CustomerOrderCubit.
+                                  // Notify staff only after Firestore confirms
+                                  // the paid status; the service deduplicates
+                                  // alerts by order ID.
+                                  await NotificationsService(
+                                    store: FirebaseEnvironment.store,
+                                    auth: FirebaseEnvironment.auth,
+                                  ).notifyNewOrder(order);
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Payment completed successfully')),
+                                    );
+                                  }
+                                } catch (_) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Could not complete payment. Please try again.')),
+                                    );
+                                  }
+                                }
+                              },
+                        icon: const Icon(Icons.payment_rounded),
+                        label: const AppText('Pay Now'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: OrdersPalette.gold.inTheme(context, LightColors.gold),
+                          foregroundColor: Colors.black,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
             if (order.status == OrderStatus.ready &&
                 deliver != null &&
                 customerId != null &&

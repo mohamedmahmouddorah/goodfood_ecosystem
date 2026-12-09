@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/firebase/firebase_environment.dart';
 
 import '../../../../core/localization/goodfood_localizations.dart';
 import '../../../../core/session/tablet_device_service.dart';
@@ -15,6 +16,12 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen> {
   int _selectedTable = 1;
   bool _saving = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    TabletDeviceService.instance.ensureDefaultTables().catchError((_) {});
+  }
 
   Future<void> _save() async {
     setState(() {
@@ -78,26 +85,50 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen> {
                             ),
                       ),
                       const SizedBox(height: 24),
-                      DropdownButtonFormField<int>(
-                        value: _selectedTable,
-                        decoration: InputDecoration(
-                          labelText: context.tr('Table number'),
-                          border: OutlineInputBorder(),
-                        ),
-                        items: List.generate(
-                          TabletDeviceService.maxTableNumber,
-                          (index) => DropdownMenuItem<int>(
-                            value: index + 1,
-                            child: AppText('Table ${index + 1}'),
-                          ),
-                        ),
-                        onChanged: _saving
-                            ? null
-                            : (value) {
-                                if (value != null) {
-                                  setState(() => _selectedTable = value);
-                                }
-                              },
+                      StreamBuilder<List<int>>(
+                        stream: TabletDeviceService.instance.watchTableNumbers(),
+                        builder: (context, tablesSnapshot) {
+                          if (!tablesSnapshot.hasData) {
+                            return const Center(child: CircularProgressIndicator());
+                          }
+                          return StreamBuilder(
+                            stream: FirebaseEnvironment.store
+                                .collection(TabletDeviceService.collectionName)
+                                .snapshots(),
+                            builder: (context, devicesSnapshot) {
+                              final occupied = <int>{};
+                              for (final doc in devicesSnapshot.data?.docs ?? []) {
+                                final number = (doc.data()['tableNo'] as num?)?.toInt();
+                                if (number != null) occupied.add(number);
+                              }
+                              final available = tablesSnapshot.data!
+                                  .where((number) => !occupied.contains(number))
+                                  .toList();
+                              if (available.isNotEmpty && !available.contains(_selectedTable)) {
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  if (mounted) setState(() => _selectedTable = available.first);
+                                });
+                              }
+                              return DropdownMenu<int>(
+                                key: ValueKey(available.join(',')),
+                                initialSelection: available.contains(_selectedTable) ? _selectedTable : null,
+                                enabled: !_saving && available.isNotEmpty,
+                                width: double.infinity,
+                                menuHeight: 220,
+                                requestFocusOnTap: false,
+                                label: Text(context.tr('Table number')),
+                                hintText: available.isEmpty ? 'No available tables' : 'Choose a table',
+                                dropdownMenuEntries: available.map((number) => DropdownMenuEntry<int>(
+                                  value: number,
+                                  label: 'Table $number',
+                                )).toList(),
+                                onSelected: (value) {
+                                  if (value != null) setState(() => _selectedTable = value);
+                                },
+                              );
+                            },
+                          );
+                        },
                       ),
                       if (_error != null) ...[
                         const SizedBox(height: 12),

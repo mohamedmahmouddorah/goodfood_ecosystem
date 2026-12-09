@@ -10,6 +10,7 @@ import 'package:goodfood_ecosystem/core/constants/app_colors.dart';
 import 'package:goodfood_ecosystem/core/constants/app_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_item_model.dart';
+import 'package:goodfood_ecosystem/features/customer_order_management/data/models/payment_model.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_model.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/repositry/cart_repo.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/presentation/view_model/customer_order_cubit.dart';
@@ -90,6 +91,7 @@ class OrderConfirmedView extends StatelessWidget {
         final meals = order?.meals ?? <OrderItemModel>[];
         final total = order?.total ?? 0.0;
         final status = order?.status.name ?? 'pending';
+        final isPaid = snapshot.data?.data()?['payment_status'] == 'paid';
 
         return PopScope(
       canPop: false,
@@ -231,9 +233,10 @@ class OrderConfirmedView extends StatelessWidget {
                                     meals,
                                     total,
                                     isSmall,
+                                    isPaid,
                                   ),
                                   const SizedBox(height: 24),
-                                  _buildActionButtons(context, isSmall),
+                                  _buildActionButtons(context, isSmall, isPaid),
                                 ],
                               ),
                             ),
@@ -252,9 +255,9 @@ class OrderConfirmedView extends StatelessWidget {
                               isSmall,
                             ),
                             const SizedBox(height: 16),
-                            _buildOverviewCard(context, meals, total, isSmall),
+                            _buildOverviewCard(context, meals, total, isSmall, isPaid),
                             const SizedBox(height: 24),
-                            _buildActionButtons(context, isSmall),
+                            _buildActionButtons(context, isSmall, isPaid),
                             const SizedBox(height: 20),
                           ],
                         ),
@@ -567,6 +570,7 @@ class OrderConfirmedView extends StatelessWidget {
     List<OrderItemModel> meals,
     double total,
     bool isSmall,
+    bool isPaid,
   ) {
     return Container(
       decoration: BoxDecoration(
@@ -597,7 +601,7 @@ class OrderConfirmedView extends StatelessWidget {
                 ),
               ),
               AppText(
-                "\$${total.toStringAsFixed(2)} Paid",
+                "\$${total.toStringAsFixed(2)} ${isPaid ? "Paid" : "Unpaid"}",
                 style: TextStyle(
                   color: AppColors.goldLight.inTheme(
                     context,
@@ -723,7 +727,7 @@ class OrderConfirmedView extends StatelessWidget {
     );
   }
 
-  Widget _buildActionButtons(BuildContext context, bool isSmall) {
+  Widget _buildActionButtons(BuildContext context, bool isSmall, bool isPaid) {
     final cubit = context.read<CustomerOrderCubit>();
     final confirmedId =
         cubit.state is UpdatePaymentSuccessState ||
@@ -732,6 +736,39 @@ class OrderConfirmedView extends StatelessWidget {
         : null;
     return Column(
       children: [
+        if (!isPaid)
+          BlocBuilder<CustomerOrderCubit, CustomerOrderState>(
+            builder: (context, state) {
+              final paying = state is UpdatePaymentLoadingState;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ElevatedButton.icon(
+                  onPressed: paying
+                      ? null
+                      : () => cubit.updatePayment(PaymentMethod.cash),
+                  icon: paying
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.payment_rounded),
+                  label: Text(paying ? 'Processing...' : 'Pay Now'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.goldDark.inTheme(
+                      context,
+                      LightColors.gold,
+                    ),
+                    foregroundColor: Colors.black,
+                    minimumSize: const Size(double.infinity, 52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
         if (cubit.trackingWarning != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),

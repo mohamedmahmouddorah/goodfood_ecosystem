@@ -11,6 +11,7 @@ enum NotificationType {
   orderCanceled,
   newReview,
   paymentUpdated,
+  paymentReminder,
   general,
 }
 

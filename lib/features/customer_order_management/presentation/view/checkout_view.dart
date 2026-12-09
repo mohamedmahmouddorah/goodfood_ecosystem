@@ -57,6 +57,8 @@ class _CheckoutViewState extends State<CheckoutView> {
       if (orderCubit.state is! PlaceOrderSuccessState) return;
     }
 
+    // Cart is cleared by CartView immediately after Place Order succeeds.
+    // Checkout only handles payment; leaving this page must not control cart state.
     await orderCubit.updatePayment(_selectedPaymentMethod);
   }
 
@@ -81,9 +83,6 @@ class _CheckoutViewState extends State<CheckoutView> {
     return BlocListener<CustomerOrderCubit, CustomerOrderState>(
       listener: (context, state) async {
         if (state is UpdatePaymentSuccessState) {
-          // Clear both persistent Hive data and the Cart Cubit's in-memory
-          // list only after the order/payment write has succeeded.
-          await cartCubit.clearCart();
           if (!context.mounted) return;
           Navigator.push(
             context,

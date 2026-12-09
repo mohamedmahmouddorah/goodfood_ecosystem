@@ -248,6 +248,9 @@ class TableSessionService {
     Map<String, Object?> sessionData,
     String effectiveId,
   ) async {
+    await TabletDeviceService.instance.ensureDefaultTables();
+    final configuredTables = await TabletDeviceService.instance.getTableNumbers();
+    if (configuredTables.isEmpty) throw const NoAvailableTableException(0);
     final activeSessions = await _store
         .collection('table_sessions')
         .where('status', whereIn: const ['active', 'idle'])
@@ -259,20 +262,17 @@ class TableSessionService {
       final tableNo = (document.data()['tableNo'] as num?)?.toInt();
       if (tableNo != null &&
           tableNo >= 1 &&
-          tableNo <= autoAssignmentTableCount) {
+          configuredTables.contains(tableNo)) {
         sessionReferences[document.id] = document.reference;
       }
     }
 
     // Lock documents serialize competing assignments. Session status remains
     // the source of truth, so stale locks do not keep ended sessions occupied.
-    final lockReferences =
-        List<DocumentReference<Map<String, dynamic>>>.generate(
-          autoAssignmentTableCount,
-          (index) => _store
-              .collection('table_sessions')
-              .doc('_auto_table_lock_${index + 1}'),
-        );
+    final lockReferences = configuredTables
+        .map((number) => _store.collection('table_sessions')
+            .doc('_auto_table_lock_$number'))
+        .toList();
 
     return _store.runTransaction<int>((transaction) async {
       final lockSnapshots = <DocumentSnapshot<Map<String, dynamic>>>[];
@@ -307,16 +307,16 @@ class TableSessionService {
         final tableNo = (data['tableNo'] as num?)?.toInt();
         if (tableNo != null &&
             tableNo >= 1 &&
-            tableNo <= autoAssignmentTableCount) {
+            configuredTables.contains(tableNo)) {
           occupiedTables.add(tableNo);
         }
       }
 
-      final tableNo = firstAvailableTableNo(
-        occupiedTables,
-        maxTables: autoAssignmentTableCount,
+      final tableNo = configuredTables.firstWhere(
+        (number) => !occupiedTables.contains(number),
+        orElse: () => throw NoAvailableTableException(configuredTables.length),
       );
-      transaction.set(lockReferences[tableNo - 1], {
+      transaction.set(lockReferences[configuredTables.indexOf(tableNo)], {
         'status': 'allocation_lock',
         'sessionId': effectiveId,
         'tableNo': tableNo,
