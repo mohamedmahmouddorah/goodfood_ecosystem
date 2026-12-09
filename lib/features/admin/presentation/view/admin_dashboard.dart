@@ -607,6 +607,25 @@ class _AdminDashboardState extends State<AdminDashboard> {
         final repeatCustomers = customerOrders.values.where((count) => count > 1).length;
         final averageSpend = uniqueCustomers == 0 ? 0.0 : revenue / uniqueCustomers;
 
+        // Average preparation time uses completed preparation intervals only.
+        // Orders without both acceptedAt and readyAt timestamps are excluded.
+        final prepDurations = <double>[];
+        for (final doc in orders) {
+          final data = doc.data();
+          final acceptedRaw = data['acceptedAt'] ?? data['accepted_at'];
+          final readyRaw = data['readyAt'] ?? data['ready_at'];
+          if (acceptedRaw is Timestamp && readyRaw is Timestamp) {
+            final minutes = readyRaw.toDate().difference(acceptedRaw.toDate()).inSeconds / 60;
+            if (minutes >= 0) prepDurations.add(minutes);
+          }
+        }
+        final averagePrepMinutes = prepDurations.isEmpty
+            ? null
+            : prepDurations.reduce((a, b) => a + b) / prepDurations.length;
+        final averagePrepLabel = averagePrepMinutes == null
+            ? '—'
+            : '${averagePrepMinutes.round()} min';
+
         final statusCounts = <String, int>{
           'pending': 0,
           'preparing': 0,
@@ -681,42 +700,52 @@ class _AdminDashboardState extends State<AdminDashboard> {
             children: [
               const AdminSectionTitle('Analytics'),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 7,
-                runSpacing: 7,
-                children: [
-                  for (final mode in ['Revenue', 'Customers', 'Orders Overview'])
-                    ChoiceChip(
-                      label: Text(mode),
-                      selected: _selectedAnalytics == mode,
-                      onSelected: (_) => setState(() => _selectedAnalytics = mode),
-                      selectedColor: selectedColor.withValues(alpha: .20),
-                      backgroundColor: const Color(0xFF101B24).inTheme(context, LightColors.background),
-                      labelStyle: TextStyle(
-                        color: _selectedAnalytics == mode
-                            ? selectedColor
-                            : Colors.white.inTheme(context, LightColors.secondaryText),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: [
+                    for (final mode in ['Revenue', 'Customers', 'Orders Overview'])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 7),
+                        child: ChoiceChip(
+                          label: Text(mode),
+                          selected: _selectedAnalytics == mode,
+                          onSelected: (_) => setState(() => _selectedAnalytics = mode),
+                          selectedColor: selectedColor.withValues(alpha: .20),
+                          backgroundColor: const Color(0xFF101B24).inTheme(context, LightColors.background),
+                          labelStyle: TextStyle(
+                            color: _selectedAnalytics == mode
+                                ? selectedColor
+                                : Colors.white.inTheme(context, LightColors.secondaryText),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          side: BorderSide(
+                            color: _selectedAnalytics == mode
+                                ? selectedColor.withValues(alpha: .65)
+                                : const Color(0xFF344653).inTheme(context, LightColors.border),
+                          ),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          showCheckmark: false,
+                        ),
                       ),
-                      side: BorderSide(
-                        color: _selectedAnalytics == mode
-                            ? selectedColor.withValues(alpha: .65)
-                            : const Color(0xFF344653).inTheme(context, LightColors.border),
-                      ),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      showCheckmark: false,
-                    ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final period in ['Today', 'Week', 'Month'])
-                    _buildPeriodTab(period),
-                ],
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: [
+                    for (final period in ['Today', 'Week', 'Month'])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: _buildPeriodTab(period),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               if (snapshot.hasError)
@@ -808,8 +837,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
               ] else ...[
                 Row(children: [
                   Expanded(child: _analyticsMetric(
-                    context, 'Total orders', '${orders.length}',
-                    Icons.receipt_long_outlined, const Color(0xFF55B9D6),
+                    context, 'Avg. prep time', averagePrepLabel,
+                    Icons.timer_outlined, const Color(0xFF55B9D6),
                   )),
                   const SizedBox(width: 10),
                   Expanded(child: _analyticsMetric(
@@ -817,6 +846,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     Icons.task_alt_rounded, const Color(0xFF36B879),
                   )),
                 ]),
+                const SizedBox(height: 6),
+                Text(
+                  '${prepDurations.length} completed preparations included',
+                  style: TextStyle(
+                    color: const Color(0xFF8295A7).inTheme(context, LightColors.secondaryText),
+                    fontSize: 10,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 const AppText('Order status breakdown', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
