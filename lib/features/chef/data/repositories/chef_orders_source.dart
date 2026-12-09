@@ -25,7 +25,7 @@ class ChefOrderConflict implements Exception {
 
 abstract interface class ChefOrdersSource {
   Stream<ChefOrderQueues> watch();
-  Stream<({num rating, String? notes})?> watchOrderFeedback(String orderId);
+  Stream<Map<String, dynamic>?> watchOrderFeedback(String orderId);
   Future<void> accept(String orderId);
   Future<void> markReady(String orderId);
   String? assignmentName(OrderModel order);

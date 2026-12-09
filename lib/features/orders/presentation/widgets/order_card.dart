@@ -61,6 +61,7 @@ class OrderCard extends StatelessWidget {
                           ),
                           _tablePill(context),
                           OrderStatusBadge(status: order.status),
+                          _paymentBadge(context),
                         ],
                       ),
                     ),
@@ -116,6 +117,39 @@ class OrderCard extends StatelessWidget {
             ),
           )),
         ]),
+      ),
+    );
+  }
+
+
+  Widget _paymentBadge(BuildContext context) {
+    final paid = order.isPaid;
+    final color = paid ? const Color(0xFF36B879) : const Color(0xFFE05D5D);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: color.withValues(alpha: .32)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            paid ? Icons.check_circle_rounded : Icons.pending_rounded,
+            size: 12,
+            color: color,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            paid ? 'Paid' : 'Unpaid',
+            style: TextStyle(
+              color: color,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -23,6 +23,7 @@ class NotificationTile extends StatelessWidget {
       NotificationType.orderCanceled => Icons.cancel_rounded,
       NotificationType.newReview => Icons.star_rounded,
       NotificationType.paymentUpdated => Icons.payments_rounded,
+      NotificationType.paymentReminder => Icons.payment_rounded,
       NotificationType.general => Icons.notifications_rounded,
     };
   }
@@ -38,6 +39,7 @@ class NotificationTile extends StatelessWidget {
       NotificationType.orderCanceled => const Color(0xFFEF4444),
       NotificationType.newReview => gold,
       NotificationType.paymentUpdated => gold,
+      NotificationType.paymentReminder => gold,
       NotificationType.general => OrdersPalette.muted.inTheme(
           context,
           LightColors.secondaryText,

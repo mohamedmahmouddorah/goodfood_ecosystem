@@ -35,7 +35,7 @@ OrderModel order(String id, OrderStatus status) => OrderModel(
 
 // Test-only UI source. It is never used by the production /chef route.
 class ChefFixtureSource implements ChefOrdersSource {
-  Stream<({num rating, String? notes})?> Function(String)? feedback;
+  Stream<Map<String, dynamic>?> Function(String)? feedback;
   final changes = StreamController<ChefOrderQueues>.broadcast();
   ChefOrderQueues current = ChefOrderQueues(
     chef: const ChefIdentity(uid: 'a', name: 'Chef A'),
@@ -50,7 +50,7 @@ class ChefFixtureSource implements ChefOrdersSource {
   Completer<void>? hold;
 
   @override
-  Stream<({num rating, String? notes})?> watchOrderFeedback(String orderId) =>
+  Stream<Map<String, dynamic>?> watchOrderFeedback(String orderId) =>
       feedback?.call(orderId) ?? Stream.value(null);
 
   @override
@@ -114,7 +114,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final feedback = StreamController<({num rating, String? notes})?>();
+    final feedback = StreamController<Map<String, dynamic>?>();
     final source = ChefFixtureSource();
     addTearDown(feedback.close);
     addTearDown(source.changes.close);
@@ -154,11 +154,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Not rated yet'), findsOneWidget);
     expect(find.byIcon(Icons.star), findsNothing);
-    feedback.add((rating: 4, notes: null));
+    feedback.add({'rating': 4, 'notes': null});
     await tester.pumpAndSettle();
     expect(find.text('4.0/5'), findsOneWidget);
     expect(find.byIcon(Icons.star), findsNWidgets(4));
-    feedback.add((rating: 5, notes: 'Fresh food\nFast service'));
+    feedback.add({'rating': 5, 'notes': 'Fresh food\nFast service'});
     await tester.pumpAndSettle();
     expect(find.text('Fresh food\nFast service'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);

@@ -31,6 +31,46 @@ class NotificationsService {
   // Write helpers
   // ─────────────────────────────────────────────
 
+  /// Writes a notification once using a deterministic document ID.
+  /// This prevents duplicate new-order alerts when more than one payment
+  /// entry point reports the same order as paid.
+  Future<void> _pushOnce({
+    required String notificationId,
+    required NotificationRole targetRole,
+    String? targetUserId,
+    required NotificationType type,
+    required String title,
+    required String body,
+    String? orderId,
+    String? orderDispId,
+    Map<String, dynamic>? data,
+  }) async {
+    try {
+      final ref = _col.doc(notificationId);
+      await _store.runTransaction((transaction) async {
+        final existing = await transaction.get(ref);
+        if (existing.exists) return;
+        transaction.set(ref, {
+          'targetRole': targetRole.name,
+          if (targetUserId != null && targetUserId.isNotEmpty)
+            'targetUserId': targetUserId,
+          'type': type.name,
+          'title': title,
+          'body': body,
+          if (orderId != null) 'orderId': orderId,
+          if (orderDispId != null) 'orderDispId': orderDispId,
+          if (data != null) 'data': data,
+          'createdAt': FieldValue.serverTimestamp(),
+          'read': false,
+        });
+      });
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('NotificationsService._pushOnce failed: $e\n$st');
+      }
+    }
+  }
+
   Future<void> _push({
     required NotificationRole targetRole,
     String? targetUserId,
@@ -64,12 +104,19 @@ class NotificationsService {
 
   /// Called when a customer places a new order.
   Future<void> notifyNewOrder(OrderModel order) async {
+    // Defense in depth: never notify staff unless Firestore explicitly marks
+    // this order paid. A non-null payment_data map is not proof of payment.
+    final persisted = await _store.collection('orders').doc(order.docId).get();
+    if (!persisted.exists || persisted.data()?['payment_status'] != 'paid') {
+      return;
+    }
     final disp = _disp(order);
     final table = order.tableNo;
     final items = order.meals.fold<int>(0, (s, m) => s + m.quantity);
 
     // Chefs: new order in the kitchen queue
-    await _push(
+    await _pushOnce(
+      notificationId: 'new_order_${order.docId}_chef',
       targetRole: NotificationRole.chef,
       type: NotificationType.newOrder,
       title: 'New order $disp',
@@ -78,8 +125,9 @@ class NotificationsService {
       orderDispId: order.dispId,
     );
 
-    // Admin: same event
-    await _push(
+    // Admin: same event, also exactly once per order.
+    await _pushOnce(
+      notificationId: 'new_order_${order.docId}_admin',
       targetRole: NotificationRole.admin,
       type: NotificationType.newOrder,
       title: 'New order $disp',
@@ -168,6 +216,40 @@ class NotificationsService {
       orderId: order.docId,
       orderDispId: order.dispId,
     );
+  }
+
+
+  /// Sends one in-app reminder after one minute if the customer has not paid.
+  /// The Firestore re-check prevents reminders for orders paid in the meantime.
+  Future<void> scheduleUnpaidPaymentReminder(OrderModel order) async {
+    final orderId = order.docId;
+    final customerId = order.customerId;
+    if (orderId.isEmpty || customerId == null || customerId.isEmpty) return;
+
+    Future<void>.delayed(const Duration(minutes: 1), () async {
+      try {
+        final snapshot = await _store.collection('orders').doc(orderId).get();
+        if (!snapshot.exists || snapshot.data()?['payment_status'] == 'paid') {
+          return;
+        }
+        final status = snapshot.data()?['status']?.toString().toLowerCase();
+        if (status == 'canceled' || status == 'cancelled') return;
+
+        await _push(
+          targetRole: NotificationRole.customer,
+          targetUserId: customerId,
+          type: NotificationType.paymentReminder,
+          title: 'Payment reminder',
+          body: 'Your order ${_disp(order)} is still unpaid. Tap Pay to complete it.',
+          orderId: orderId,
+          orderDispId: order.dispId,
+        );
+      } catch (e, st) {
+        if (kDebugMode) {
+          debugPrint('Unpaid payment reminder failed: $e\\n$st');
+        }
+      }
+    });
   }
 
   /// Customer changed the payment method or completed payment details.

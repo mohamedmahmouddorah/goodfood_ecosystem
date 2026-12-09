@@ -16,6 +16,7 @@ class OrderModel {
   final double subtotal;
   final double serviceCharge;
   final double total;
+  bool isPaid;
   PaymentModel? paymentData;
   final DateTime createdAt;
   final String? customerId;
@@ -33,6 +34,7 @@ class OrderModel {
       readyAt == null;
 
   OrderModel({
+    this.isPaid = false,
     this.docId = "",
     this.dispId = "",
     required this.tableNo,
@@ -57,6 +59,7 @@ class OrderModel {
 
   Map<String, dynamic> toMap() {
     return {
+      'payment_status': isPaid ? 'paid' : 'unpaid',
       'disp_id': dispId,
       'table_no': tableNo,
       'no_of_guests': noOfGuests,
@@ -84,6 +87,7 @@ class OrderModel {
     List<OrderItemModel> meals,
   ) {
     return OrderModel(
+      isPaid: data['payment_status'] == 'paid',
       dispId: data["disp_id"],
       tableNo: data['table_no'],
       noOfGuests: data['no_of_guests'],

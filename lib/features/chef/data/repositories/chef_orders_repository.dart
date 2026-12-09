@@ -14,22 +14,22 @@ class ChefOrdersRepository implements ChefOrdersSource {
   final FirebaseAuth auth;
 
   @override
-  Stream<({num rating, String? notes})?> watchOrderFeedback(String orderId) {
+  Stream<Map<String, dynamic>?> watchOrderFeedback(String orderId) {
     _validateId(orderId);
     final identity = ChefIdentityService(auth: auth, store: store);
     return identity.watch().materialize().switchMap((event) {
       if (event is ErrorNotification) {
-        return Stream<({num rating, String? notes})?>.error(
+        return Stream<Map<String, dynamic>?>.error(
           event.error,
           event.stackTrace,
         );
       }
       if (event is! DataNotification<ChefIdentity?>) {
-        return const Stream<({num rating, String? notes})?>.empty();
+        return const Stream<Map<String, dynamic>?>.empty();
       }
       final chef = event.value;
       if (chef == null) {
-        return Stream<({num rating, String? notes})?>.error(
+        return Stream<Map<String, dynamic>?>.error(
           const ChefAccessDenied(),
         );
       }
@@ -43,7 +43,7 @@ class ChefOrdersRepository implements ChefOrdersSource {
                 auth.currentUser?.uid != chef.uid ||
                 order?['acceptedByChefId'] != chef.uid ||
                 order?['status'] != OrderStatus.delivered.name) {
-              return Stream<({num rating, String? notes})?>.error(
+              return Stream<Map<String, dynamic>?>.error(
                 const ChefAccessDenied(),
               );
             }
@@ -64,11 +64,7 @@ class ChefOrdersRepository implements ChefOrdersSource {
                       rating > 5) {
                     return null;
                   }
-                  final notes = feedback?['notes'];
-                  return (
-                    rating: rating,
-                    notes: notes is String ? notes.trim() : null,
-                  );
+                  return feedback;
                 });
           });
     });
@@ -98,10 +94,12 @@ class ChefOrdersRepository implements ChefOrdersSource {
         store
             .collection('orders')
             .where('status', isEqualTo: OrderStatus.pending.name)
+            .where('payment_status', isEqualTo: 'paid')
             .snapshots(),
         store
             .collection('orders')
             .where('acceptedByChefId', isEqualTo: chef.uid)
+            .where('payment_status', isEqualTo: 'paid')
             .snapshots(),
         (pending, assigned) {
           final incoming =
@@ -178,7 +176,7 @@ class ChefOrdersRepository implements ChefOrdersSource {
         _checkSession(uid);
         if (!snapshot.exists) throw const ChefOrderConflict();
         final order = OrderModel.fromDocument(snapshot);
-        if (order.status != OrderStatus.pending || !order.isUnassigned) {
+        if (order.status != OrderStatus.pending || !order.isUnassigned || snapshot.data()?['payment_status'] != 'paid') {
           throw const ChefOrderConflict();
         }
         acceptedOrder = order;

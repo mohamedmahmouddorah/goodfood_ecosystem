@@ -30,6 +30,7 @@ class AdminDashboard extends StatefulWidget {
 
 class _AdminDashboardState extends State<AdminDashboard> {
   String _selectedPeriod = 'Today';
+  String _selectedAnalytics = 'Revenue';
   int _selectedNavIndex = 0;
 
   void _onNavTap(int index) {
@@ -258,9 +259,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
               ),
               const SizedBox(height: 20),
 
-              // Orders Overview Card with Area Chart
-              _buildOrdersOverviewCard(context),
-              const SizedBox(height: 24),
+              // Live revenue is based exclusively on paid orders.
+              _buildAnalytics(context),
+              const SizedBox(height: 20),
 
               // Top Rated Meals Section
               _buildTopRatedMealsSection(context),
@@ -308,14 +309,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     builder: (context, constraints) {
                       final recent = _OrderSection(
                         title: 'Recent Orders',
-                        orders: state.orders!.take(5),
+                        orders: state.orders!.take(2),
                         empty: 'No orders yet.',
+                        destination: const AdminOrdersView(),
                       );
                       final kitchen = _OrderSection(
                         title: 'Kitchen Overview',
                         orders: state.kitchen,
                         empty: 'No orders in the kitchen queue.',
                         compact: true,
+                        destination: const AdminOrdersView(kitchenOnly: true),
                       );
                       if (constraints.maxWidth < 840) {
                         return Column(
@@ -555,6 +558,365 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
+  Widget _buildAnalytics(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseEnvironment.store.collection('orders').snapshots(),
+      builder: (context, snapshot) {
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        final start = _selectedPeriod == 'Today'
+            ? today
+            : _selectedPeriod == 'Week'
+                ? today.subtract(const Duration(days: 6))
+                : today.subtract(const Duration(days: 29));
+        final end = today.add(const Duration(days: 1));
+        final orders = (snapshot.data?.docs ?? const [])
+            .where((doc) {
+              final data = doc.data();
+              final raw = data['created_at'] ?? data['createdAt'];
+              final date = raw is Timestamp ? raw.toDate() : null;
+              return date != null && !date.isBefore(start) && date.isBefore(end);
+            })
+            .toList();
+
+        final paidOrders = orders.where((doc) =>
+            doc.data()['payment_status'] == 'paid').toList();
+        final unpaidCount = orders.length - paidOrders.length;
+        final revenue = paidOrders.fold<double>(0, (sum, doc) {
+          final data = doc.data();
+          final amount = data['total'] ?? data['totalAmount'] ?? 0;
+          return sum + (amount is num ? amount.toDouble() : 0);
+        });
+
+        final customerOrders = <String, int>{};
+        for (final doc in orders) {
+          final data = doc.data();
+          final customerId = (data['customerId'] ?? data['customer_id'])?.toString().trim();
+          final sessionId = data['sessionId']?.toString().trim();
+          final customerName = (data['client_name'] ?? data['customerName'])?.toString().trim();
+          final key = (customerId != null && customerId.isNotEmpty)
+              ? 'customer:$customerId'
+              : (sessionId != null && sessionId.isNotEmpty)
+                  ? 'session:$sessionId'
+                  : (customerName != null && customerName.isNotEmpty)
+                      ? 'name:$customerName'
+                      : null;
+          if (key != null) customerOrders.update(key, (count) => count + 1, ifAbsent: () => 1);
+        }
+        final uniqueCustomers = customerOrders.length;
+        final repeatCustomers = customerOrders.values.where((count) => count > 1).length;
+        final averageSpend = uniqueCustomers == 0 ? 0.0 : revenue / uniqueCustomers;
+
+        final statusCounts = <String, int>{
+          'pending': 0,
+          'preparing': 0,
+          'ready': 0,
+          'delivered': 0,
+          'canceled': 0,
+        };
+        for (final doc in orders) {
+          final status = doc.data()['status']?.toString().toLowerCase() ?? '';
+          if (statusCounts.containsKey(status)) statusCounts[status] = statusCounts[status]! + 1;
+        }
+
+        // Today is plotted hour-by-hour; Week and Month remain daily trends.
+        final chartPoints = _selectedPeriod == 'Today'
+            ? List<DateTime>.generate(
+                24,
+                (hour) => today.add(Duration(hours: hour)),
+              )
+            : List<DateTime>.generate(
+                end.difference(start).inDays,
+                (index) => start.add(Duration(days: index)),
+              );
+        final bucketKeys = chartPoints
+            .map((date) => _analyticsBucketKey(date, _selectedPeriod))
+            .toList();
+        final dailyRevenue = <String, double>{
+          for (final key in bucketKeys) key: 0,
+        };
+        final dailyOrders = <String, int>{
+          for (final key in bucketKeys) key: 0,
+        };
+        final dailyCustomers = <String, Set<String>>{
+          for (final key in bucketKeys) key: <String>{},
+        };
+        final dailyStatuses = <String, Map<String, int>>{
+          for (final key in bucketKeys)
+            key: {for (final status in statusCounts.keys) status: 0},
+        };
+        for (final doc in orders) {
+          final data = doc.data();
+          final rawDate = data['created_at'] ?? data['createdAt'];
+          if (rawDate is! Timestamp) continue;
+          final key = _analyticsBucketKey(rawDate.toDate(), _selectedPeriod);
+          if (!dailyOrders.containsKey(key)) continue;
+          dailyOrders[key] = dailyOrders[key]! + 1;
+          final status = data['status']?.toString().toLowerCase() ?? '';
+          if (dailyStatuses[key]!.containsKey(status)) {
+            dailyStatuses[key]![status] = dailyStatuses[key]![status]! + 1;
+          }
+          if (data['payment_status'] == 'paid') {
+            final amount = data['total'] ?? data['totalAmount'] ?? 0;
+            if (amount is num) dailyRevenue[key] = dailyRevenue[key]! + amount.toDouble();
+          }
+          final customerId = (data['customerId'] ?? data['customer_id'])?.toString().trim();
+          final sessionId = data['sessionId']?.toString().trim();
+          final customerName = (data['client_name'] ?? data['customerName'])?.toString().trim();
+          final customerKey = (customerId != null && customerId.isNotEmpty)
+              ? 'customer:$customerId'
+              : (sessionId != null && sessionId.isNotEmpty)
+                  ? 'session:$sessionId'
+                  : (customerName != null && customerName.isNotEmpty)
+                      ? 'name:$customerName'
+                      : null;
+          if (customerKey != null) dailyCustomers[key]!.add(customerKey);
+        }
+
+        final selectedColor = const Color(0xFFE5A93C);
+        final chartLabels = chartPoints.map((date) => _analyticsBucketLabel(date, _selectedPeriod)).toList();
+        return AdminPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AdminSectionTitle('Analytics'),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 7,
+                runSpacing: 7,
+                children: [
+                  for (final mode in ['Revenue', 'Customers', 'Orders Overview'])
+                    ChoiceChip(
+                      label: Text(mode),
+                      selected: _selectedAnalytics == mode,
+                      onSelected: (_) => setState(() => _selectedAnalytics = mode),
+                      selectedColor: selectedColor.withValues(alpha: .20),
+                      backgroundColor: const Color(0xFF101B24).inTheme(context, LightColors.background),
+                      labelStyle: TextStyle(
+                        color: _selectedAnalytics == mode
+                            ? selectedColor
+                            : Colors.white.inTheme(context, LightColors.secondaryText),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      side: BorderSide(
+                        color: _selectedAnalytics == mode
+                            ? selectedColor.withValues(alpha: .65)
+                            : const Color(0xFF344653).inTheme(context, LightColors.border),
+                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      showCheckmark: false,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final period in ['Today', 'Week', 'Month'])
+                    _buildPeriodTab(period),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (snapshot.hasError)
+                const Text('Analytics could not be loaded.', style: TextStyle(color: Colors.redAccent, fontSize: 12))
+              else if (!snapshot.hasData)
+                const Center(child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: CircularProgressIndicator(),
+                ))
+              else if (_selectedAnalytics == 'Revenue') ...[
+                LayoutBuilder(builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 390;
+                  return Row(children: [
+                    Expanded(child: _analyticsMetric(
+                      context, 'Paid revenue', '\$${revenue.toStringAsFixed(2)}',
+                      Icons.payments_outlined, const Color(0xFF36B879),
+                    )),
+                    SizedBox(width: compact ? 8 : 12),
+                    Expanded(child: _analyticsMetric(
+                      context, 'Paid orders', '${paidOrders.length}',
+                      Icons.check_circle_outline_rounded, const Color(0xFF36B879),
+                    )),
+                  ]);
+                }),
+                const SizedBox(height: 10),
+                _analyticsMetric(
+                  context, 'Unpaid orders', '$unpaidCount',
+                  Icons.pending_actions_rounded, const Color(0xFFE05D5D),
+                ),
+                const SizedBox(height: 14),
+                const AppText('Revenue in selected period', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                Text(
+                  'Only confirmed paid orders are included in revenue.',
+                  style: TextStyle(color: const Color(0xFF8295A7).inTheme(context, LightColors.secondaryText), fontSize: 10),
+                ),
+                const SizedBox(height: 12),
+                _AnalyticsChart(
+                  title: 'Revenue trend',
+                  subtitle: _selectedPeriod == 'Today' ? 'Paid revenue by hour' : 'Paid revenue by day',
+                  labels: chartLabels,
+                  series: [
+                    _AnalyticsChartSeries(
+                      label: 'Revenue',
+                      color: const Color(0xFF36B879),
+                      values: [for (final key in bucketKeys) dailyRevenue[key] ?? 0],
+                    ),
+                  ],
+                  lineChart: true,
+                  valuePrefix: '\$ ',
+                ),
+              ] else if (_selectedAnalytics == 'Customers') ...[
+                Row(children: [
+                  Expanded(child: _analyticsMetric(
+                    context, 'Identified customers', '$uniqueCustomers',
+                    Icons.people_alt_outlined, const Color(0xFF55B9D6),
+                  )),
+                  const SizedBox(width: 10),
+                  Expanded(child: _analyticsMetric(
+                    context, 'Repeat customers', '$repeatCustomers',
+                    Icons.repeat_rounded, const Color(0xFFB18AE5),
+                  )),
+                ]),
+                const SizedBox(height: 10),
+                _analyticsMetric(
+                  context, 'Avg. paid spend / customer',
+                  '\$${averageSpend.toStringAsFixed(2)}',
+                  Icons.account_balance_wallet_outlined, const Color(0xFFE5A93C),
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  'Customer counts use customer ID, session ID, or customer name when available. Orders without an identifier are excluded from unique-customer counts.',
+                  style: TextStyle(color: const Color(0xFF8295A7).inTheme(context, LightColors.secondaryText), fontSize: 10),
+                ),
+                const SizedBox(height: 12),
+                _AnalyticsChart(
+                  title: 'Customer trend',
+                  subtitle: _selectedPeriod == 'Today' ? 'Identified unique customers by hour' : 'Identified unique customers by day',
+                  labels: chartLabels,
+                  series: [
+                    _AnalyticsChartSeries(
+                      label: 'Customers',
+                      color: const Color(0xFF55B9D6),
+                      values: [for (final key in bucketKeys) (dailyCustomers[key]?.length ?? 0).toDouble()],
+                    ),
+                  ],
+                  lineChart: true,
+                ),
+              ] else ...[
+                Row(children: [
+                  Expanded(child: _analyticsMetric(
+                    context, 'Total orders', '${orders.length}',
+                    Icons.receipt_long_outlined, const Color(0xFF55B9D6),
+                  )),
+                  const SizedBox(width: 10),
+                  Expanded(child: _analyticsMetric(
+                    context, 'Delivered', '${statusCounts['delivered']}',
+                    Icons.task_alt_rounded, const Color(0xFF36B879),
+                  )),
+                ]),
+                const SizedBox(height: 12),
+                const AppText('Order status breakdown', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                for (final entry in statusCounts.entries)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(children: [
+                      Expanded(child: Text(
+                        entry.key[0].toUpperCase() + entry.key.substring(1),
+                        style: TextStyle(color: Colors.white.inTheme(context, LightColors.text), fontSize: 12),
+                      )),
+                      Text('${entry.value}', style: TextStyle(color: selectedColor, fontSize: 12, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                const Divider(height: 16),
+                Row(children: [
+                  Expanded(child: Text('Paid: ${paidOrders.length}', style: const TextStyle(color: Color(0xFF36B879), fontSize: 11, fontWeight: FontWeight.w700))),
+                  Expanded(child: Text('Unpaid: $unpaidCount', style: const TextStyle(color: Color(0xFFE05D5D), fontSize: 11, fontWeight: FontWeight.w700))),
+                ]),
+                const SizedBox(height: 14),
+                _AnalyticsChart(
+                  title: 'Orders trend',
+                  subtitle: _selectedPeriod == 'Today' ? 'Hourly orders by status' : 'Daily orders by status',
+                  labels: chartLabels,
+                  series: [
+                    _AnalyticsChartSeries(label: 'Total', color: const Color(0xFFEAF0F4), values: [for (final key in bucketKeys) (dailyOrders[key] ?? 0).toDouble()]),
+                    _AnalyticsChartSeries(label: 'Pending', color: const Color(0xFFE5A93C), values: [for (final key in bucketKeys) (dailyStatuses[key]?['pending'] ?? 0).toDouble()]),
+                    _AnalyticsChartSeries(label: 'Preparing', color: const Color(0xFF55B9D6), values: [for (final key in bucketKeys) (dailyStatuses[key]?['preparing'] ?? 0).toDouble()]),
+                    _AnalyticsChartSeries(label: 'Ready', color: const Color(0xFFB18AE5), values: [for (final key in bucketKeys) (dailyStatuses[key]?['ready'] ?? 0).toDouble()]),
+                    _AnalyticsChartSeries(label: 'Delivered', color: const Color(0xFF36B879), values: [for (final key in bucketKeys) (dailyStatuses[key]?['delivered'] ?? 0).toDouble()]),
+                    _AnalyticsChartSeries(label: 'Canceled', color: const Color(0xFFE05D5D), values: [for (final key in bucketKeys) (dailyStatuses[key]?['canceled'] ?? 0).toDouble()]),
+                  ],
+                  lineChart: true,
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _analyticsBucketKey(DateTime date, String period) {
+    final dayKey =
+        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    if (period == 'Today') {
+      return '$dayKey-${date.hour.toString().padLeft(2, '0')}';
+    }
+    return dayKey;
+  }
+
+  String _analyticsBucketLabel(DateTime date, String period) {
+    if (period == 'Today') {
+      return '${date.hour.toString().padLeft(2, '0')}:00';
+    }
+    return '${date.day}/${date.month}';
+  }
+
+  Widget _analyticsMetric(
+    BuildContext context,
+    String label,
+    String value,
+    IconData icon,
+    Color accent,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: const Color(0xFF101B24).inTheme(context, LightColors.background),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF344653).inTheme(context, LightColors.border)),
+      ),
+      child: Row(children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(color: accent.withValues(alpha: .13), borderRadius: BorderRadius.circular(10)),
+          child: Icon(icon, color: accent, size: 18),
+        ),
+        const SizedBox(width: 9),
+        Expanded(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: Colors.white.inTheme(context, LightColors.text), fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: const Color(0xFF8295A7).inTheme(context, LightColors.secondaryText), fontSize: 10)),
+          ],
+        )),
+      ]),
+    );
+  }
+
+  void _showFeedbackDetails(BuildContext context, Map<String, dynamic> data, String id) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => AdminFeedbackDetailsScreen(data: data, documentId: id),
+    ));
+  }
+
   Widget _buildTopRatedMealsSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -595,7 +957,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         ).inTheme(context, LightColors.border),
                         height: 18,
                       ),
-                    Row(
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _showFeedbackDetails(context, docs[i].data(), docs[i].id),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
@@ -674,6 +1041,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         ),
                       ],
                     ),
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -683,6 +1052,41 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ],
     );
   }
+}
+
+class _RevenueMetric extends StatelessWidget {
+  const _RevenueMetric({required this.label, required this.amount, required this.orders});
+  final String label; final double amount; final int orders;
+  @override Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: const Color(0xFF18232D), borderRadius: BorderRadius.circular(12)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+      const SizedBox(height: 6),
+      Text('\$${amount.toStringAsFixed(2)}', style: const TextStyle(color: Color(0xFFFFC45C), fontSize: 20, fontWeight: FontWeight.w800)),
+      Text('$orders paid orders', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+    ]),
+  );
+}
+
+class _RevenueCountMetric extends StatelessWidget {
+  const _RevenueCountMetric({required this.label, required this.count});
+  final String label;
+  final int count;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xFF18232D),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+      const SizedBox(height: 6),
+      Text('$count', style: const TextStyle(color: Color(0xFFFFC45C), fontSize: 22, fontWeight: FontWeight.w800)),
+      const Text('Successfully paid', style: TextStyle(color: Colors.white54, fontSize: 10)),
+    ]),
+  );
 }
 
 class _StatCard extends StatelessWidget {
@@ -703,7 +1107,7 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 11),
       decoration: BoxDecoration(
         color: const Color(0xFF131922).inTheme(context, LightColors.surface),
         borderRadius: BorderRadius.circular(14),
@@ -927,7 +1331,9 @@ class _OrderSection extends StatelessWidget {
     required this.orders,
     required this.empty,
     this.compact = false,
+    required this.destination,
   });
+  final Widget destination;
   final String title;
   final Iterable<OrderModel> orders;
   final String empty;
@@ -939,20 +1345,349 @@ class _OrderSection extends StatelessWidget {
     children: [
       AdminSectionTitle(title),
       if (orders.isEmpty) AdminPanel(child: AdminMessage(message: empty)),
-      for (final order in orders.take(5))
+      for (final order in orders.take(2))
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: AdminOrderCard(order: order, compact: compact),
         ),
-      if (compact && orders.skip(5).isNotEmpty)
-        TextButton(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const AdminOrdersView(kitchenOnly: true),
+      if (orders.isNotEmpty)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => destination),
             ),
+            icon: const Icon(Icons.arrow_forward, size: 16),
+            label: AppText(compact ? 'View more kitchen orders' : 'View more orders'),
           ),
-          child: const AppText('View kitchen queue'),
         ),
     ],
   );
+}
+
+
+class _AnalyticsChartSeries {
+  const _AnalyticsChartSeries({
+    required this.label,
+    required this.color,
+    required this.values,
+  });
+
+  final String label;
+  final Color color;
+  final List<double> values;
+}
+
+class _AnalyticsChart extends StatelessWidget {
+  const _AnalyticsChart({
+    required this.title,
+    required this.subtitle,
+    required this.labels,
+    required this.series,
+    this.lineChart = false,
+    this.valuePrefix = '',
+  });
+
+  final String title;
+  final String subtitle;
+  final List<String> labels;
+  final List<_AnalyticsChartSeries> series;
+  final bool lineChart;
+  final String valuePrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = Colors.white.inTheme(context, LightColors.text);
+    final muted = const Color(0xFF8295A7).inTheme(context, LightColors.secondaryText);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF101B24).inTheme(context, LightColors.background),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF344653).inTheme(context, LightColors.border)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: TextStyle(color: foreground, fontSize: 13, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 3),
+        Text(subtitle, style: TextStyle(color: muted, fontSize: 10)),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 178,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _AnalyticsChartPainter(
+              labels: labels,
+              series: series,
+              lineChart: lineChart,
+              textColor: muted,
+              gridColor: const Color(0xFF344653).inTheme(context, LightColors.border),
+              valuePrefix: valuePrefix,
+            ),
+          ),
+        ),
+        if (series.length > 1) ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 12, runSpacing: 7, children: [
+            for (final item in series)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 7, height: 7, decoration: BoxDecoration(color: item.color, shape: BoxShape.circle)),
+                const SizedBox(width: 5),
+                Text(item.label, style: TextStyle(color: muted, fontSize: 9)),
+              ]),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
+
+class _AnalyticsChartPainter extends CustomPainter {
+  _AnalyticsChartPainter({
+    required this.labels,
+    required this.series,
+    required this.lineChart,
+    required this.textColor,
+    required this.gridColor,
+    required this.valuePrefix,
+  });
+
+  final List<String> labels;
+  final List<_AnalyticsChartSeries> series;
+  final bool lineChart;
+  final Color textColor;
+  final Color gridColor;
+  final String valuePrefix;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const left = 42.0;
+    const right = 8.0;
+    const top = 8.0;
+    const bottom = 27.0;
+    final plot = Rect.fromLTRB(left, top, size.width - right, size.height - bottom);
+    if (plot.width <= 0 || plot.height <= 0) return;
+    final allValues = series.expand((item) => item.values).toList();
+    final maxValue = allValues.isEmpty ? 0.0 : allValues.fold<double>(0, (a, b) => a > b ? a : b);
+    final ceiling = maxValue <= 0 ? 1.0 : maxValue * 1.15;
+    final gridPaint = Paint()..color = gridColor..strokeWidth = 0.7;
+    final labelStyle = TextStyle(color: textColor, fontSize: 8);
+    for (var i = 0; i <= 3; i++) {
+      final y = plot.bottom - (plot.height * i / 3);
+      canvas.drawLine(Offset(plot.left, y), Offset(plot.right, y), gridPaint);
+      final value = maxValue * i / 3;
+      final text = TextPainter(
+        text: TextSpan(text: valuePrefix + (value >= 1000 ? value.toStringAsFixed(0) : value.toStringAsFixed(value % 1 == 0 ? 0 : 1)), style: labelStyle),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout(maxWidth: left - 5);
+      text.paint(canvas, Offset(0, y - text.height / 2));
+    }
+    final count = labels.length;
+    if (count == 0) return;
+    final stepX = count == 1 ? 0.0 : plot.width / (count - 1);
+    final labelEvery = count <= 7 ? 1 : (count / 6).ceil();
+    for (var i = 0; i < count; i++) {
+      if (i % labelEvery != 0 && i != count - 1) continue;
+      final tp = TextPainter(
+        text: TextSpan(text: labels[i], style: labelStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final x = count == 1 ? plot.center.dx : plot.left + i * stepX;
+      tp.paint(canvas, Offset((x - tp.width / 2).clamp(plot.left, plot.right - tp.width).toDouble(), plot.bottom + 7));
+    }
+    if (lineChart) {
+      for (final item in series) {
+        final points = <Offset>[];
+        for (var i = 0; i < item.values.length && i < count; i++) {
+          final x = count == 1 ? plot.center.dx : plot.left + i * stepX;
+          final y = plot.bottom - (item.values[i] / ceiling) * plot.height;
+          points.add(Offset(x, y));
+        }
+        if (points.length > 1) {
+          final path = Path()..moveTo(points.first.dx, points.first.dy);
+          for (final point in points.skip(1)) { path.lineTo(point.dx, point.dy); }
+          canvas.drawPath(path, Paint()..color = item.color..strokeWidth = 2.5..style = PaintingStyle.stroke..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round);
+        }
+        for (final point in points) {
+          canvas.drawCircle(point, 3, Paint()..color = item.color);
+          canvas.drawCircle(point, 1.3, Paint()..color = const Color(0xFF101B24));
+        }
+      }
+    } else {
+      final groupWidth = plot.width / count;
+      final available = groupWidth * .72;
+      final barWidth = (available / series.length).clamp(2.0, 18.0).toDouble();
+      for (var i = 0; i < count; i++) {
+        final centerX = plot.left + groupWidth * (i + .5);
+        for (var j = 0; j < series.length; j++) {
+          if (i >= series[j].values.length) continue;
+          final value = series[j].values[i];
+          final height = (value / ceiling) * plot.height;
+          final x = centerX - (series.length * barWidth) / 2 + j * barWidth;
+          final rect = RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, plot.bottom - height, barWidth - 1, height),
+            const Radius.circular(3),
+          );
+          canvas.drawRRect(rect, Paint()..color = series[j].color);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AnalyticsChartPainter oldDelegate) =>
+      oldDelegate.labels != labels || oldDelegate.series != series ||
+      oldDelegate.lineChart != lineChart || oldDelegate.gridColor != gridColor;
+}
+
+
+class AdminFeedbackDetailsScreen extends StatelessWidget {
+  const AdminFeedbackDetailsScreen({super.key, required this.data, required this.documentId});
+
+  final Map<String, dynamic> data;
+  final String documentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final meals = (data['mealRatings'] as List?) ?? const [];
+    final rating = (data['overallRating'] as num?)?.toDouble() ?? 0;
+    final notes = (data['notes'] as String?)?.trim() ?? '';
+    final table = data['tableNo'] ?? data['table_no'];
+    final customer = data['customerName'] ?? data['customerId'] ?? 'Not available';
+    final created = data['createdAt'] ?? data['created_at'];
+    final date = created is Timestamp ? created.toDate() : null;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final background = dark ? const Color(0xFF0B1219) : const Color(0xFFF4F7FA);
+    final panel = dark ? const Color(0xFF151F2A) : Colors.white;
+    final primaryText = dark ? Colors.white : const Color(0xFF17212B);
+    final muted = dark ? const Color(0xFF9AABBA) : const Color(0xFF718096);
+    final gold = const Color(0xFFFFC45C);
+
+    return Scaffold(
+      backgroundColor: background,
+      appBar: AppBar(
+        backgroundColor: background,
+        elevation: 0,
+        title: const Text('Customer Feedback'),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF1C3445), Color(0xFF17232F)],
+                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: Colors.white.withValues(alpha: .07)),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(width: 44, height: 44,
+                    decoration: BoxDecoration(color: gold.withValues(alpha: .16),
+                        borderRadius: BorderRadius.circular(14)),
+                    child: Icon(Icons.rate_review_rounded, color: gold, size: 23)),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Order feedback', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    const SizedBox(height: 3),
+                    Text('Order #${data['orderId'] ?? documentId}', maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                  ])),
+                ]),
+                const SizedBox(height: 22),
+                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(rating > 0 ? rating.toStringAsFixed(1) : '—',
+                      style: const TextStyle(color: Colors.white, fontSize: 42, height: 1,
+                          fontWeight: FontWeight.w800)),
+                  const Padding(padding: EdgeInsets.only(bottom: 5, left: 5),
+                      child: Text('/ 5', style: TextStyle(color: Colors.white60, fontSize: 15))),
+                  const Spacer(),
+                  Row(children: List.generate(5, (i) => Icon(
+                    i < rating.round() ? Icons.star_rounded : Icons.star_outline_rounded,
+                    color: gold, size: 23,
+                  ))),
+                ]),
+                const SizedBox(height: 8),
+                const Text('Overall customer rating', style: TextStyle(color: Colors.white60, fontSize: 12)),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            _feedbackPanel(context, panel, primaryText, muted,
+              title: 'Customer details', icon: Icons.person_outline_rounded,
+              child: Column(children: [
+                _feedbackInfoRow(Icons.person_outline, 'Customer', '$customer', primaryText, muted),
+                const SizedBox(height: 13),
+                _feedbackInfoRow(Icons.table_restaurant_outlined, 'Table', table == null ? 'Not available' : 'Table $table', primaryText, muted),
+                const SizedBox(height: 13),
+                _feedbackInfoRow(Icons.schedule_rounded, 'Submitted', date == null ? 'Not available' : _formatFeedbackDate(date), primaryText, muted),
+              ])),
+            const SizedBox(height: 14),
+            _feedbackPanel(context, panel, primaryText, muted,
+              title: 'Meal ratings', icon: Icons.restaurant_menu_rounded,
+              child: meals.isEmpty
+                  ? Text('No individual meal ratings were submitted.', style: TextStyle(color: muted, fontSize: 13))
+                  : Column(children: [
+                      for (var i = 0; i < meals.length; i++)
+                        if (meals[i] is Map) ...[
+                          if (i > 0) Divider(height: 20, color: muted.withValues(alpha: .18)),
+                          Row(children: [
+                            Expanded(child: Text('${meals[i]['mealName'] ?? meals[i]['name'] ?? meals[i]['mealId'] ?? 'Meal'}',
+                                style: TextStyle(color: primaryText, fontWeight: FontWeight.w600))),
+                            const SizedBox(width: 8),
+                            Icon(Icons.star_rounded, color: gold, size: 17),
+                            const SizedBox(width: 3),
+                            Text('${meals[i]['rating'] ?? '—'}/5',
+                                style: TextStyle(color: primaryText, fontWeight: FontWeight.w700)),
+                          ]),
+                        ],
+                    ])),
+            const SizedBox(height: 14),
+            _feedbackPanel(context, panel, primaryText, muted,
+              title: 'Customer comment', icon: Icons.chat_bubble_outline_rounded,
+              child: notes.isEmpty
+                  ? Text('No written comment was added.', style: TextStyle(color: muted, fontSize: 13))
+                  : Text(notes, style: TextStyle(color: primaryText, height: 1.55, fontSize: 14))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _feedbackPanel(BuildContext context, Color panel, Color textColor, Color muted,
+      {required String title, required IconData icon, required Widget child}) {
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: muted.withValues(alpha: .14))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [Icon(icon, color: Theme.of(context).colorScheme.primary, size: 19),
+          const SizedBox(width: 9), Text(title, style: TextStyle(color: textColor,
+              fontWeight: FontWeight.w800, fontSize: 14))]),
+        const SizedBox(height: 16),
+        child,
+      ]),
+    );
+  }
+
+  Widget _feedbackInfoRow(IconData icon, String label, String value, Color text, Color muted) => Row(children: [
+    Icon(icon, size: 17, color: muted), const SizedBox(width: 10),
+    Expanded(child: Text(label, style: TextStyle(color: muted, fontSize: 12))),
+    Flexible(child: Text(value, textAlign: TextAlign.end, maxLines: 2,
+        overflow: TextOverflow.ellipsis, style: TextStyle(color: text, fontSize: 12, fontWeight: FontWeight.w600))),
+  ]);
+
+  String _formatFeedbackDate(DateTime value) {
+    final local = value.toLocal();
+    final d = local.day.toString().padLeft(2, '0');
+    final m = local.month.toString().padLeft(2, '0');
+    final h = local.hour.toString().padLeft(2, '0');
+    final min = local.minute.toString().padLeft(2, '0');
+    return '$d/$m/${local.year} · $h:$min';
+  }
 }

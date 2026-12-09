@@ -62,6 +62,10 @@ class _CartViewState extends State<CartView> {
             if (ModalRoute.of(context)?.isCurrent == false) return;
             if (state is PlaceOrderSuccessState) {
               _notes.clear();
+              // Place Order is the point at which the order is created.
+              // Clear the local cart now, without waiting for payment.
+              await cartCubit.clearCart();
+              if (!context.mounted) return;
               Navigator.push(
                 context,
                 MaterialPageRoute(

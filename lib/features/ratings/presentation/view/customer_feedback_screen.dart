@@ -140,6 +140,7 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
       final ratingRef = _store.collection('ratings').doc(widget.orderId);
       final orderRef = _store.collection('orders').doc(widget.orderId);
       final notes = _notes.text.trim();
+      final orderData = _order ?? const <String, dynamic>{};
       await _store.runTransaction((transaction) async {
         // Re-check ownership and delivery inside the transaction so an order
         // cannot be rated after its state/owner changes while this screen is open.
@@ -180,14 +181,20 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
           if (_legacySessionOwned && _sessionId != null)
             'sessionId': _sessionId,
           'overallRating': _overall,
-          'mealRatings': _mealRatings.entries
-              .map((e) => {'mealId': e.key, 'rating': e.value})
-              .toList(),
+          'mealRatings': _mealRatings.entries.map((e) {
+            final orderedMeals = (orderData['meals'] as List?) ?? const [];
+            final matching = orderedMeals.whereType<Map>().where((meal) =>
+              (meal['meal_id'] ?? meal['mealId'] ?? meal['id'])?.toString() == e.key).firstOrNull;
+            return {
+              'mealId': e.key,
+              if (matching != null) 'mealName': matching['meal_name'] ?? matching['mealName'] ?? matching['name'],
+              'rating': e.value,
+            };
+          }).toList(),
           'notes': notes,
           'createdAt': FieldValue.serverTimestamp(),
         });
       });
-      final orderData = _order ?? const <String, dynamic>{};
       await NotificationsService(store: _store, auth: _auth).notifyNewReview(
         orderId: widget.orderId,
         orderDispId: orderData['disp_id']?.toString() ?? '',

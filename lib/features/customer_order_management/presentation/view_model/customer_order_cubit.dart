@@ -171,6 +171,9 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
               savedOrder.customerId) {
         throw StateError('Customer identity changed. Reopen your orders.');
       }
+      // Demo online-payment confirmation. Staff visibility is controlled by
+      // this explicit status, never by the presence of payment_data alone.
+      // A real gateway must set this only from a verified server webhook.
       await store.collection('orders').doc(savedOrder.docId).update({
         'payment_data': _secureCustomerFlow
             ? {
@@ -178,9 +181,11 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
                 'payment_date': FieldValue.serverTimestamp(),
               }
             : payment.toMap(),
+        'payment_status': 'paid',
       });
+      // Notify staff only after payment has been persisted successfully.
       await NotificationsService(store: store, auth: _auth ?? FirebaseEnvironment.auth)
-          .notifyPaymentUpdated(savedOrder);
+          .notifyNewOrder(savedOrder);
       if (_secureCustomerFlow &&
           ((_auth ?? FirebaseEnvironment.auth).currentUser?.uid !=
                   savedOrder.customerId ||
@@ -188,6 +193,7 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
         return;
       }
       savedOrder.paymentData = payment;
+      savedOrder.isPaid = true;
 
       await _rememberSavedOrder(savedOrder.docId);
       pendingOrderId = null;
@@ -261,12 +267,16 @@ class CustomerOrderCubit extends Cubit<CustomerOrderState> {
       final createdOrder = order!;
       await orderRef.set({
         ...createdOrder.toMap(),
+        'payment_status': 'unpaid',
         if (_secureCustomerFlow) 'created_at': FieldValue.serverTimestamp(),
       });
-      // Notifications are best-effort; a notification failure must never
-      // turn a successfully placed order into a failed checkout.
-      await NotificationsService(store: store, auth: _auth ?? FirebaseEnvironment.auth)
-          .notifyNewOrder(createdOrder);
+      // A delayed reminder is written only if this order is still unpaid.
+      if (createdOrder.customerId != null && createdOrder.customerId!.isNotEmpty) {
+        NotificationsService(store: store, auth: _auth ?? FirebaseEnvironment.auth)
+            .scheduleUnpaidPaymentReminder(createdOrder);
+      }
+      // Unpaid orders stay visible to the customer only. Staff are notified
+      // after updatePayment() successfully records payment.
       if (_secureCustomerFlow &&
           ((_auth ?? FirebaseEnvironment.auth).currentUser?.uid !=
                   customer!.uid ||
