@@ -959,9 +959,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const AdminSectionTitle('Recent Customer Feedback'),
+            const Expanded(
+              child: AdminSectionTitle('Recent Customer Feedback'),
+            ),
             TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const AdminAllFeedbackScreen()),

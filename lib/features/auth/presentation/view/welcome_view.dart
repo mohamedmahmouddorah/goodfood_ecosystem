@@ -13,10 +13,20 @@ import 'package:goodfood_ecosystem/features/auth/presentation/view/device_setup_
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:goodfood_ecosystem/features/customer_order_management/data/models/order_item_model.dart';
 
-class WelcomeView extends StatelessWidget {
+class WelcomeView extends StatefulWidget {
   const WelcomeView({super.key});
 
+  @override
+  State<WelcomeView> createState() => _WelcomeViewState();
+}
+
+class _WelcomeViewState extends State<WelcomeView> {
+  bool _isStarting = false;
+
   Future<void> _startOrdering(BuildContext context) async {
+    if (_isStarting) return;
+
+    setState(() => _isStarting = true);
     try {
       if (FirebaseEnvironment.useOwnedCustomerOrders) {
         final auth = FirebaseEnvironment.auth;
@@ -70,6 +80,10 @@ class WelcomeView extends StatelessWidget {
             ),
           ),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isStarting = false);
       }
     }
   }
@@ -240,12 +254,16 @@ class WelcomeView extends StatelessWidget {
           width: centered ? double.infinity : 360 * scale,
           height: 64 * scale,
           child: ElevatedButton(
-            onPressed: () => _startOrdering(context),
+            onPressed: _isStarting ? null : () => _startOrdering(context),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.goldDark.inTheme(
                 context,
                 LightColors.gold,
               ),
+              disabledBackgroundColor: AppColors.goldDark.inTheme(
+                context,
+                LightColors.gold,
+              ).withOpacity(.7),
               foregroundColor: Colors.black.inTheme(
                 context,
                 LightColors.onGold,
@@ -274,11 +292,24 @@ class WelcomeView extends StatelessWidget {
                         ),
                   ),
                   SizedBox(width: 12 * scale),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 27 * scale,
-                    color: Colors.black.inTheme(context, LightColors.onGold),
-                  ),
+                  if (_isStarting)
+                    SizedBox(
+                      width: 22 * scale,
+                      height: 22 * scale,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.black.inTheme(
+                          context,
+                          LightColors.onGold,
+                        ),
+                      ),
+                    )
+                  else
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 27 * scale,
+                      color: Colors.black.inTheme(context, LightColors.onGold),
+                    ),
                 ],
               ),
             ),

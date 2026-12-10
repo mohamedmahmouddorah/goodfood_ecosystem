@@ -18,8 +18,12 @@ class NetworkConnectionGuard extends StatefulWidget {
 
 class _NetworkConnectionGuardState extends State<NetworkConnectionGuard> {
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subscription;
+  Timer? _offlineTimer;
   bool _offline = false;
   bool _checking = false;
+
+  static const _offlineGracePeriod = Duration(seconds: 3);
+  static const _retryTimeout = Duration(seconds: 8);
 
   @override
   void initState() {
@@ -36,8 +40,17 @@ class _NetworkConnectionGuardState extends State<NetworkConnectionGuard> {
         .listen(
       (snapshot) {
         if (!mounted) return;
+        if (snapshot.metadata.isFromCache) {
+          // Firestore commonly emits its local cache before the server result.
+          // Wait briefly so this normal startup event does not flash an offline
+          // screen during navigation.
+          _scheduleOffline();
+          return;
+        }
+
+        _cancelOfflineTimer();
         setState(() {
-          _offline = snapshot.metadata.isFromCache;
+          _offline = false;
           _checking = false;
         });
       },
@@ -48,15 +61,32 @@ class _NetworkConnectionGuardState extends State<NetworkConnectionGuard> {
         if (code == 'unavailable' ||
             code == 'network-request-failed' ||
             code == 'deadline-exceeded') {
-          setState(() {
-            _offline = true;
-            _checking = false;
-          });
+          _scheduleOffline();
+          if (_checking) setState(() => _checking = false);
         } else {
+          _cancelOfflineTimer();
           setState(() => _checking = false);
         }
       },
     );
+  }
+
+  void _scheduleOffline() {
+    if (_offline) return;
+    _offlineTimer?.cancel();
+    _offlineTimer = Timer(_offlineGracePeriod, () {
+      _offlineTimer = null;
+      if (!mounted) return;
+      setState(() {
+        _offline = true;
+        _checking = false;
+      });
+    });
+  }
+
+  void _cancelOfflineTimer() {
+    _offlineTimer?.cancel();
+    _offlineTimer = null;
   }
 
   Future<void> _retry() async {
@@ -65,8 +95,10 @@ class _NetworkConnectionGuardState extends State<NetworkConnectionGuard> {
       await FirebaseEnvironment.store
           .collection('meals')
           .limit(1)
-          .get(const GetOptions(source: Source.server));
+          .get(const GetOptions(source: Source.server))
+          .timeout(_retryTimeout);
       if (!mounted) return;
+      _cancelOfflineTimer();
       setState(() {
         _offline = false;
         _checking = false;
@@ -75,15 +107,16 @@ class _NetworkConnectionGuardState extends State<NetworkConnectionGuard> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _offline = true;
         _checking = false;
       });
+      _scheduleOffline();
       _listenForConnection();
     }
   }
 
   @override
   void dispose() {
+    _cancelOfflineTimer();
     _subscription?.cancel();
     super.dispose();
   }

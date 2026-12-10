@@ -28,6 +28,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final quantityKey = GlobalKey<FormFieldState<int>>();
   bool _initializedEditValues = false;
+  bool _isSubmitting = false;
   late final TextEditingController nameCont;
 
   @override
@@ -50,6 +51,34 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
   void dispose() {
     nameCont.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitDetails(CustomerOrderCubit orderCubit) async {
+    if (_isSubmitting || !formKey.currentState!.validate()) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      await orderCubit.setCustomerDeyails(
+        tableno: widget.editMode ? orderCubit.tableNo : null,
+        noofguests: quantityKey.currentState!.value!,
+        custName: nameCont.text.trim().isEmpty ? null : nameCont.text.trim(),
+        startTableSession: !widget.editMode,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is NoAvailableTableException
+                ? context.tr(
+                    'All demo tables are occupied. Please try again later.',
+                  )
+                : 'Could not start table session: $error',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -198,40 +227,17 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                               width: double.infinity,
                               height: 60 * scale,
                               child: ElevatedButton(
-                                onPressed: () async {
-                                  if (!formKey.currentState!.validate()) return;
-                                  try {
-                                    await orderCubit.setCustomerDeyails(
-                                      tableno: widget.editMode
-                                          ? orderCubit.tableNo
-                                          : null,
-                                      noofguests:
-                                          quantityKey.currentState!.value!,
-                                      custName: nameCont.text.trim().isEmpty
-                                          ? null
-                                          : nameCont.text.trim(),
-                                      startTableSession: !widget.editMode,
-                                    );
-                                  } catch (error) {
-                                    if (!context.mounted) return;
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          error is NoAvailableTableException
-                                              ? context.tr(
-                                                  'All demo tables are occupied. Please try again later.',
-                                                )
-                                              : 'Could not start table session: $error',
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                },
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : () => _submitDetails(orderCubit),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.goldDark.inTheme(
                                     context,
                                     LightColors.gold,
                                   ),
+                                  disabledBackgroundColor: AppColors.goldDark
+                                      .inTheme(context, LightColors.gold)
+                                      .withOpacity(.7),
                                   foregroundColor: Colors.black.inTheme(
                                     context,
                                     LightColors.onGold,
@@ -263,14 +269,27 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                                           ),
                                     ),
                                     SizedBox(width: 10),
-                                    Icon(
-                                      Icons.arrow_forward_rounded,
-                                      color: Colors.black.inTheme(
-                                        context,
-                                        LightColors.onGold,
+                                    if (_isSubmitting)
+                                      SizedBox(
+                                        width: 22 * scale,
+                                        height: 22 * scale,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Colors.black.inTheme(
+                                            context,
+                                            LightColors.onGold,
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      Icon(
+                                        Icons.arrow_forward_rounded,
+                                        color: Colors.black.inTheme(
+                                          context,
+                                          LightColors.onGold,
+                                        ),
+                                        size: 26 * scale,
                                       ),
-                                      size: 26 * scale,
-                                    ),
                                   ],
                                 ),
                               ),
