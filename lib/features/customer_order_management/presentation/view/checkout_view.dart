@@ -273,15 +273,6 @@ class _CheckoutViewState extends State<CheckoutView> {
                                     ),
                                     const SizedBox(height: 12),
                                     _buildPaymentOption(
-                                      method: PaymentMethod.cash,
-                                      icon: Icons.payments_outlined,
-                                      title: "Cash at Counter",
-                                      subtitle:
-                                          "Pay physically with cash or invoice",
-                                      isSmall: isSmall,
-                                    ),
-                                    const SizedBox(height: 10),
-                                    _buildPaymentOption(
                                       method: PaymentMethod.card,
                                       icon: Icons.credit_card_outlined,
                                       title: "Card Payment",
@@ -325,14 +316,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                                     .copyWith(fontSize: 16),
                               ),
                               const SizedBox(height: 12),
-                              _buildPaymentOption(
-                                method: PaymentMethod.cash,
-                                icon: Icons.payments_outlined,
-                                title: "Cash at Counter",
-                                subtitle: "Pay physically with cash or invoice",
-                                isSmall: isSmall,
-                              ),
-                              const SizedBox(height: 10),
+                            
                               _buildPaymentOption(
                                 method: PaymentMethod.card,
                                 icon: Icons.credit_card_outlined,
