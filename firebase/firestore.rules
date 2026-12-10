@@ -17,6 +17,27 @@ service cloud.firestore {
       ).data.status == 'Active';
 }
 
+    function hasMatchingTableAssignment(tabletId, tableNo) {
+      let tablePath = /databases/$(database)/documents/restaurant_tables/$(tableNo);
+      return existsAfter(tablePath)
+          && getAfter(tablePath).data.tableNo == tableNo
+          && getAfter(tablePath).data.assignedTabletId == tabletId;
+    }
+
+    function isInitialTableAssignment() {
+      let tabletId = request.resource.data.assignedTabletId;
+      return request.auth != null
+          && tabletId is string
+          && tabletId.size() > 0
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'assignedTabletId', 'updatedAt'
+          ])
+          && (!resource.data.keys().hasAny(['assignedTabletId'])
+              || resource.data.assignedTabletId == null)
+          && request.resource.data.updatedAt == request.time
+          && hasMatchingTableAssignment(tabletId, resource.data.tableNo);
+    }
+
     function validMeal() {
       let d = request.resource.data;
       return d.name is string && d.name.size() > 0 && d.name.size() <= 80
@@ -45,9 +66,9 @@ service cloud.firestore {
           && request.resource.data.tabletId == tabletId
           && request.resource.data.tableNo is int
           && request.resource.data.tableNo >= 1
-          && request.resource.data.tableNo <= 10
           && request.resource.data.createdAt == request.time
-          && request.resource.data.updatedAt == request.time;
+          && request.resource.data.updatedAt == request.time
+          && hasMatchingTableAssignment(tabletId, request.resource.data.tableNo);
 
       allow update: if isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -55,11 +76,29 @@ service cloud.firestore {
           ])
           && request.resource.data.tableNo is int
           && request.resource.data.tableNo >= 1
-          && request.resource.data.tableNo <= 10
           && request.resource.data.updatedAt == request.time
           && request.resource.data.updatedBy == request.auth.uid;
 
       allow delete: if isAdmin();
+    }
+
+    match /restaurant_tables/{tableNo} {
+      // Customers need the table list during first-time tablet setup.
+      allow read: if request.auth != null;
+
+      // Admins manage table records. A signed-in tablet may only claim a
+      // currently unassigned table while creating its matching device record.
+      allow create: if isAdmin()
+          && request.resource.data.tableNo is int
+          && request.resource.data.tableNo >= 1;
+      allow update: if isAdmin() || isInitialTableAssignment();
+      allow delete: if isAdmin();
+    }
+
+    match /table_sessions/{sessionId} {
+      // Table renames and the table-session admin screen inspect and update
+      // sessions. This rule does not grant customer session access.
+      allow read, update: if isAdmin();
     }
   }
 }

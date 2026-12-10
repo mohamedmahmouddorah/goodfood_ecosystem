@@ -21,6 +21,17 @@ class _AdminDeviceAssignmentsScreenState
   final Set<String> _savingDevices = {};
   final _service = TabletDeviceService.instance;
   bool _initialized = false;
+  late final Stream<QuerySnapshot<Map<String, dynamic>>> _devicesStream;
+  late final Stream<List<int>> _tablesStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _devicesStream = FirebaseEnvironment.store
+        .collection(TabletDeviceService.collectionName)
+        .snapshots();
+    _tablesStream = _service.watchTableNumbers();
+  }
 
   @override
   void didChangeDependencies() {
@@ -52,33 +63,12 @@ class _AdminDeviceAssignmentsScreenState
     if (mounted) setState(() => _savingDevices.remove(tabletId));
   }
 
-  Future<int?> _askTableNumber({int? initial, required String title}) async {
-    final controller = TextEditingController(text: initial?.toString() ?? '');
-    final result = await showDialog<int>(
+  Future<int?> _askTableNumber({int? initial, required String title}) {
+    return showDialog<int>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Table number', prefixText: 'Table '),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              final value = int.tryParse(controller.text.trim());
-              if (value == null || value < 1) return;
-              Navigator.pop(dialogContext, value);
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      useRootNavigator: false,
+      builder: (_) => _TableNumberDialog(initial: initial, title: title),
     );
-    controller.dispose();
-    return result;
   }
 
   Future<void> _addTable() async {
@@ -116,9 +106,6 @@ class _AdminDeviceAssignmentsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final devices = FirebaseEnvironment.store.collection(TabletDeviceService.collectionName).snapshots();
-    final tables = _service.watchTableNumbers();
-
     return Scaffold(
       backgroundColor: adminBackground.inTheme(context, const Color(0xFF0B1015)),
       appBar: AppBar(
@@ -127,7 +114,7 @@ class _AdminDeviceAssignmentsScreenState
       ),
       body: AdminPageWidth(
         child: StreamBuilder<List<int>>(
-          stream: tables,
+          stream: _tablesStream,
           builder: (context, tableSnapshot) {
             if (tableSnapshot.hasError) {
               return AdminMessage(message: 'Could not load tables: ${tableSnapshot.error}');
@@ -168,7 +155,7 @@ class _AdminDeviceAssignmentsScreenState
                 const AppText('Tablet assignments', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 10),
                 StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                  stream: devices,
+                  stream: _devicesStream,
                   builder: (context, snapshot) {
                     if (snapshot.hasError) return AdminMessage(message: 'Could not load tablet assignments: ${snapshot.error}');
                     if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
@@ -314,4 +301,63 @@ class _AdminDeviceAssignmentsScreenState
       ),
     );
   }
+}
+
+class _TableNumberDialog extends StatefulWidget {
+  const _TableNumberDialog({required this.initial, required this.title});
+
+  final int? initial;
+  final String title;
+
+  @override
+  State<_TableNumberDialog> createState() => _TableNumberDialogState();
+}
+
+class _TableNumberDialogState extends State<_TableNumberDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial?.toString() ?? '',
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(int.parse(_controller.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: Form(
+      key: _formKey,
+      child: TextFormField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(
+          labelText: 'Table number',
+          prefixText: 'Table ',
+        ),
+        validator: (value) {
+          final number = int.tryParse(value?.trim() ?? '');
+          return number == null || number < 1
+              ? 'Enter a valid table number.'
+              : null;
+        },
+        onFieldSubmitted: (_) => _save(),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _save, child: const Text('Save')),
+    ],
+  );
 }
