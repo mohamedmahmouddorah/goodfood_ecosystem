@@ -181,13 +181,19 @@ class _CustomerFeedbackScreenState extends State<CustomerFeedbackScreen> {
           if (_legacySessionOwned && _sessionId != null)
             'sessionId': _sessionId,
           'overallRating': _overall,
+          // Keep order/table and meal snapshots inside the feedback document.
+          // This preserves the details even if a meal is removed from the menu.
+          'tableNo': orderData['table_no'] ?? orderData['tableNo'],
+          if ((orderData['customerName'] ?? orderData['customer_name'] ?? orderData['client_name']) != null)
+            'customerName': orderData['customerName'] ?? orderData['customer_name'] ?? orderData['client_name'],
           'mealRatings': _mealRatings.entries.map((e) {
             final orderedMeals = (orderData['meals'] as List?) ?? const [];
             final matching = orderedMeals.whereType<Map>().where((meal) =>
               (meal['meal_id'] ?? meal['mealId'] ?? meal['id'])?.toString() == e.key).firstOrNull;
             return {
               'mealId': e.key,
-              if (matching != null) 'mealName': matching['meal_name'] ?? matching['mealName'] ?? matching['name'],
+              'mealName': matching?['meal_name'] ?? matching?['mealName'] ?? matching?['name'] ?? 'Meal',
+              'mealImage': matching?['meal_image'] ?? matching?['mealImage'] ?? matching?['imageUrl'] ?? matching?['image_url'] ?? '',
               'rating': e.value,
             };
           }).toList(),

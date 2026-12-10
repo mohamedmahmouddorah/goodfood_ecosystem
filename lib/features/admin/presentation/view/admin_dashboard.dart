@@ -958,13 +958,24 @@ class _AdminDashboardState extends State<AdminDashboard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AdminSectionTitle('Recent Customer Feedback'),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const AdminSectionTitle('Recent Customer Feedback'),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const AdminAllFeedbackScreen()),
+              ),
+              child: const Text('View More'),
+            ),
+          ],
+        ),
         const SizedBox(height: 10),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: _ratingsStore
               .collection('ratings')
               .orderBy('createdAt', descending: true)
-              .limit(4)
+              .limit(2)
               .snapshots(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
@@ -1087,6 +1098,50 @@ class _AdminDashboardState extends State<AdminDashboard> {
           },
         ),
       ],
+    );
+  }
+}
+
+class AdminAllFeedbackScreen extends StatelessWidget {
+  const AdminAllFeedbackScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = FirebaseEnvironment.store;
+    return Scaffold(
+      appBar: AppBar(title: const Text('All Customer Feedback')),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: store.collection('ratings').orderBy('createdAt', descending: true).snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return const Center(child: Text('Feedback could not be loaded.'));
+          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          final docs = snapshot.data!.docs;
+          if (docs.isEmpty) return const Center(child: Text('No customer feedback yet.'));
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: docs.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
+              final doc = docs[index];
+              final data = doc.data();
+              final rating = data['overallRating'] ?? '—';
+              final note = (data['notes'] ?? '').toString().trim();
+              return Card(
+                child: ListTile(
+                  leading: const Icon(Icons.rate_review_outlined),
+                  title: Text('Order #${data['orderId'] ?? doc.id}'),
+                  subtitle: Text(note.isEmpty ? 'No written comment' : note,
+                    maxLines: 2, overflow: TextOverflow.ellipsis),
+                  trailing: Text('★ $rating/5'),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => AdminFeedbackDetailsScreen(data: data, documentId: doc.id),
+                  )),
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
@@ -1587,6 +1642,33 @@ class AdminFeedbackDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final orderId = (data['orderId'] ?? documentId).toString();
+    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      future: FirebaseEnvironment.store.collection('orders').doc(orderId).get(),
+      builder: (context, snapshot) {
+        final order = snapshot.data?.data() ?? const <String, dynamic>{};
+        final merged = Map<String, dynamic>.from(data);
+        merged['tableNo'] ??= order['table_no'] ?? order['tableNo'];
+        merged['customerName'] ??= order['customerName'] ?? order['customer_name'] ?? order['client_name'];
+        final savedMeals = (merged['mealRatings'] as List?) ?? const [];
+        final orderMeals = (order['meals'] as List?)?.whereType<Map>().toList() ?? const [];
+        merged['mealRatings'] = savedMeals.map((entry) {
+          if (entry is! Map) return entry;
+          final item = Map<String, dynamic>.from(entry);
+          final id = (item['mealId'] ?? item['meal_id'] ?? '').toString();
+          final matching = orderMeals.where((meal) =>
+            (meal['meal_id'] ?? meal['mealId'] ?? meal['id'])?.toString() == id
+          ).firstOrNull;
+          item['mealName'] ??= matching?['meal_name'] ?? matching?['mealName'] ?? matching?['name'];
+          item['mealImage'] ??= matching?['meal_image'] ?? matching?['mealImage'] ?? matching?['imageUrl'] ?? matching?['image_url'];
+          return item;
+        }).toList();
+        return _buildDetails(context, merged);
+      },
+    );
+  }
+
+  Widget _buildDetails(BuildContext context, Map<String, dynamic> data) {
     final meals = (data['mealRatings'] as List?) ?? const [];
     final rating = (data['overallRating'] as num?)?.toDouble() ?? 0;
     final notes = (data['notes'] as String?)?.trim() ?? '';
@@ -1603,11 +1685,8 @@ class AdminFeedbackDetailsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: background,
-      appBar: AppBar(
-        backgroundColor: background,
-        elevation: 0,
-        title: const Text('Customer Feedback'),
-      ),
+      appBar: AppBar(backgroundColor: background, elevation: 0,
+        title: const Text('Customer Feedback')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
@@ -1615,10 +1694,8 @@ class AdminFeedbackDetailsScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF1C3445), Color(0xFF17232F)],
-                  begin: Alignment.topLeft, end: Alignment.bottomRight,
-                ),
+                gradient: const LinearGradient(colors: [Color(0xFF1C3445), Color(0xFF17232F)],
+                  begin: Alignment.topLeft, end: Alignment.bottomRight),
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(color: Colors.white.withValues(alpha: .07)),
               ),
@@ -1626,29 +1703,27 @@ class AdminFeedbackDetailsScreen extends StatelessWidget {
                 Row(children: [
                   Container(width: 44, height: 44,
                     decoration: BoxDecoration(color: gold.withValues(alpha: .16),
-                        borderRadius: BorderRadius.circular(14)),
+                      borderRadius: BorderRadius.circular(14)),
                     child: Icon(Icons.rate_review_rounded, color: gold, size: 23)),
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Order feedback', style: TextStyle(color: Colors.white70, fontSize: 12)),
                     const SizedBox(height: 3),
                     Text('Order #${data['orderId'] ?? documentId}', maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
                   ])),
                 ]),
                 const SizedBox(height: 22),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(rating > 0 ? rating.toStringAsFixed(1) : '—',
-                      style: const TextStyle(color: Colors.white, fontSize: 42, height: 1,
-                          fontWeight: FontWeight.w800)),
+                    style: const TextStyle(color: Colors.white, fontSize: 42, height: 1, fontWeight: FontWeight.w800)),
                   const Padding(padding: EdgeInsets.only(bottom: 5, left: 5),
-                      child: Text('/ 5', style: TextStyle(color: Colors.white60, fontSize: 15))),
+                    child: Text('/ 5', style: TextStyle(color: Colors.white60, fontSize: 15))),
                   const Spacer(),
                   Row(children: List.generate(5, (i) => Icon(
                     i < rating.round() ? Icons.star_rounded : Icons.star_outline_rounded,
-                    color: gold, size: 23,
-                  ))),
+                    color: gold, size: 23))),
                 ]),
                 const SizedBox(height: 8),
                 const Text('Overall customer rating', style: TextStyle(color: Colors.white60, fontSize: 12)),
@@ -1660,40 +1735,61 @@ class AdminFeedbackDetailsScreen extends StatelessWidget {
               child: Column(children: [
                 _feedbackInfoRow(Icons.person_outline, 'Customer', '$customer', primaryText, muted),
                 const SizedBox(height: 13),
-                _feedbackInfoRow(Icons.table_restaurant_outlined, 'Table', table == null ? 'Not available' : 'Table $table', primaryText, muted),
+                _feedbackInfoRow(Icons.table_restaurant_outlined, 'Table',
+                  table == null ? 'Not available' : 'Table $table', primaryText, muted),
                 const SizedBox(height: 13),
-                _feedbackInfoRow(Icons.schedule_rounded, 'Submitted', date == null ? 'Not available' : _formatFeedbackDate(date), primaryText, muted),
+                _feedbackInfoRow(Icons.schedule_rounded, 'Submitted',
+                  date == null ? 'Not available' : _formatFeedbackDate(date), primaryText, muted),
               ])),
             const SizedBox(height: 14),
             _feedbackPanel(context, panel, primaryText, muted,
               title: 'Meal ratings', icon: Icons.restaurant_menu_rounded,
               child: meals.isEmpty
-                  ? Text('No individual meal ratings were submitted.', style: TextStyle(color: muted, fontSize: 13))
-                  : Column(children: [
-                      for (var i = 0; i < meals.length; i++)
-                        if (meals[i] is Map) ...[
-                          if (i > 0) Divider(height: 20, color: muted.withValues(alpha: .18)),
-                          Row(children: [
-                            Expanded(child: Text('${meals[i]['mealName'] ?? meals[i]['name'] ?? meals[i]['mealId'] ?? 'Meal'}',
-                                style: TextStyle(color: primaryText, fontWeight: FontWeight.w600))),
-                            const SizedBox(width: 8),
-                            Icon(Icons.star_rounded, color: gold, size: 17),
-                            const SizedBox(width: 3),
-                            Text('${meals[i]['rating'] ?? '—'}/5',
-                                style: TextStyle(color: primaryText, fontWeight: FontWeight.w700)),
-                          ]),
-                        ],
-                    ])),
+                ? Text('No individual meal ratings were submitted.', style: TextStyle(color: muted, fontSize: 13))
+                : Column(children: [
+                    for (var i = 0; i < meals.length; i++)
+                      if (meals[i] is Map) ...[
+                        if (i > 0) Divider(height: 20, color: muted.withValues(alpha: .18)),
+                        _feedbackMealRow(context, Map<String, dynamic>.from(meals[i] as Map),
+                          primaryText, muted, gold),
+                      ],
+                  ])),
             const SizedBox(height: 14),
             _feedbackPanel(context, panel, primaryText, muted,
               title: 'Customer comment', icon: Icons.chat_bubble_outline_rounded,
               child: notes.isEmpty
-                  ? Text('No written comment was added.', style: TextStyle(color: muted, fontSize: 13))
-                  : Text(notes, style: TextStyle(color: primaryText, height: 1.55, fontSize: 14))),
+                ? Text('No written comment was added.', style: TextStyle(color: muted, fontSize: 13))
+                : Text(notes, style: TextStyle(color: primaryText, height: 1.55, fontSize: 14))),
           ],
         ),
       ),
     );
+  }
+
+  Widget _feedbackMealRow(BuildContext context, Map<String, dynamic> meal,
+      Color textColor, Color muted, Color gold) {
+    final name = (meal['mealName'] ?? meal['name'] ?? 'Meal').toString();
+    final image = (meal['mealImage'] ?? meal['meal_image'] ?? meal['imageUrl'] ?? '').toString();
+    final mealRating = meal['rating'] ?? '—';
+    return Row(children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: 66, height: 66, color: const Color(0xFF0B1A22),
+          child: image.trim().isEmpty
+            ? Icon(Icons.restaurant, color: muted, size: 27)
+            : Image.network(image, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Icon(Icons.restaurant, color: muted, size: 27)),
+        ),
+      ),
+      const SizedBox(width: 13),
+      Expanded(child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: textColor, fontWeight: FontWeight.w700, fontSize: 14))),
+      const SizedBox(width: 8),
+      Icon(Icons.star_rounded, color: gold, size: 17),
+      const SizedBox(width: 3),
+      Text('$mealRating/5', style: TextStyle(color: textColor, fontWeight: FontWeight.w700)),
+    ]);
   }
 
   Widget _feedbackPanel(BuildContext context, Color panel, Color textColor, Color muted,
