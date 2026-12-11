@@ -179,6 +179,15 @@ class MenuRepository {
 
   Stream<List<MealModel>> watchAllMeals() => _watchAllMealsInternal();
 
+  Future<List<MealModel>> readAvailableMealsFromServer() async {
+    try {
+      final meals = await _service.readAvailableFromServer();
+      return _overlayPendingMutations(meals);
+    } on FirebaseException catch (error) {
+      throw MenuFailure(_customerReadMessage(error));
+    }
+  }
+
   Stream<List<MealModel>> _watchAllMealsInternal() async* {
     try {
       final cached = await _readCacheSafely();

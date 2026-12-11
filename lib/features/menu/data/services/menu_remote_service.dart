@@ -45,6 +45,13 @@ class MenuRemoteService {
     return _watch(query);
   }
 
+  Future<List<MealModel>> readAvailableFromServer() async {
+    final snapshot = await _meals
+        .where('isAvailable', isEqualTo: true)
+        .get(const GetOptions(source: Source.server));
+    return snapshot.docs.map(MealModel.fromDoc).toList(growable: false);
+  }
+
   Stream<RemoteMealsSnapshot> _watch(Query<Map<String, dynamic>> query) {
     return query
         .snapshots(includeMetadataChanges: true)

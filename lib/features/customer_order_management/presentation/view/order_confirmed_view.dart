@@ -53,7 +53,11 @@ class OrderConfirmedView extends StatelessWidget {
         settings: const ChefBotCustomerRoute(),
         builder: (_) => BlocProvider(
           create: (_) => newOrderCubit,
-          child: MenuScreen(repository: menuRepo, repo: cRepo),
+          child: MenuScreen(
+            repository: menuRepo,
+            repo: cRepo,
+            customerOrderCubit: newOrderCubit,
+          ),
         ),
       ),
       (route) => false,

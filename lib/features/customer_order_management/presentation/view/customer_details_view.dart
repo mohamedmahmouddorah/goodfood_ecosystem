@@ -100,6 +100,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                 child: MenuScreen(
                   repository: menuCubit!.repo,
                   repo: cartCubit!.repo,
+                  customerOrderCubit: orderCubit,
                 ),
               ),
             ),

@@ -254,7 +254,7 @@ class _MyAppState extends State<MyApp> {
           providers: [
             BlocProvider(create: (context) => CustomerOrderCubit()),
             BlocProvider(create: (context) => MenuCubit(repository)),
-            BlocProvider(create: (context) => CartCubit(repo: cartRepo)),
+            BlocProvider(create: (context) => CartCubit(repo: cartRepo, menuRepository: repository)),
           ],
           child: ChefBotCartScope(child: CustomerDetailsView()),
         ),

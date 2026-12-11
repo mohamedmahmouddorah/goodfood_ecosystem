@@ -28,7 +28,7 @@ class CheckoutView extends StatefulWidget {
 }
 
 class _CheckoutViewState extends State<CheckoutView> {
-  PaymentMethod _selectedPaymentMethod = PaymentMethod.cash;
+  PaymentMethod _selectedPaymentMethod = PaymentMethod.card;
   bool _isNameEnabled = true;
   late int _guestsCount;
   bool _isInitialized = false;
@@ -48,6 +48,8 @@ class _CheckoutViewState extends State<CheckoutView> {
     final cartCubit = context.read<CartCubit>();
 
     if (orderCubit.order == null && cartCubit.cartItems.isNotEmpty) {
+      final validated = await cartCubit.refreshCartFromMenu();
+      if (!context.mounted || !validated || cartCubit.hasUnavailableItems) return;
       await orderCubit.placeOrder(
         cartCubit.cartItems,
         cartCubit.subTotal,
