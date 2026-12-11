@@ -8,13 +8,15 @@ class OrderItemModel {
   @HiveField(1) final String mealName;
   @HiveField(2) final String mealImage;
   @HiveField(3) int quantity;
-  @HiveField(4) final double unitPrice;
+  @HiveField(4) double unitPrice;
   @HiveField(5) final String cartKey;
   @HiveField(6) final Map<String, String> selectedOptions;
+  @HiveField(7) bool isAvailable;
 
   OrderItemModel({required this.mealId, required this.mealName, required this.mealImage,
     required this.quantity, required this.unitPrice, String? cartKey,
-    Map<String, String> selectedOptions = const {}})
+    Map<String, String> selectedOptions = const {},
+    this.isAvailable = true})
     : selectedOptions = Map.unmodifiable(selectedOptions),
       cartKey = cartKey ?? _makeCartKey(mealId, selectedOptions);
 

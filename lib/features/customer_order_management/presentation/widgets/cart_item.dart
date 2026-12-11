@@ -104,6 +104,17 @@ class CartItem extends StatelessWidget {
                             ),
                           ],
                         ),
+                        if (!item.isAvailable) ...[
+                          const SizedBox(height: 5),
+                          const Text(
+                            'Unavailable — remove this meal to continue',
+                            style: TextStyle(
+                              color: Color(0xFFEF4444),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                         if (item.optionsLabel.isNotEmpty) ...[
                           const SizedBox(height: 5),
                           Text(item.optionsLabel, maxLines: 2, overflow: TextOverflow.ellipsis,

@@ -28,19 +28,39 @@ import '../../../notifications/presentation/widgets/notification_bell_button.dar
 import 'menu_management_screen.dart';
 
 class MenuScreen extends StatelessWidget {
-  const MenuScreen({super.key, required this.repository, required this.repo});
+  const MenuScreen({
+    super.key,
+    required this.repository,
+    required this.repo,
+    this.customerOrderCubit,
+  });
 
   final MenuRepository repository;
   final CartRepo repo;
+  final CustomerOrderCubit? customerOrderCubit;
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
+    final menu = MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => MenuCubit(repository)..load()),
-        BlocProvider(create: (_) => CartCubit(repo: repo)..loadCartData()),
+        BlocProvider(create: (_) => CartCubit(repo: repo, menuRepository: repository)..loadCartData()),
       ],
       child: ChefBotCartScope(child: _MenuView(repository: repository)),
+    );
+
+    // Keep the customer-order cubit inside the menu route's own provider scope.
+    // This prevents _CartButton from depending on an ancestor route's provider.
+    if (customerOrderCubit != null) {
+      return BlocProvider<CustomerOrderCubit>.value(
+        value: customerOrderCubit!,
+        child: menu,
+      );
+    }
+
+    return BlocProvider<CustomerOrderCubit>(
+      create: (_) => CustomerOrderCubit(),
+      child: menu,
     );
   }
 }

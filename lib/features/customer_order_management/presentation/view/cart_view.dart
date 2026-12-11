@@ -283,12 +283,47 @@ class _CartViewState extends State<CartView> {
                                       horizontal: 24.0,
                                       vertical: 16,
                                     ),
-                                    child: ElevatedButton(
-                                      onPressed: isPlacingOrder
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (cartCubit.hasUnavailableItems) ...[
+                                          const Padding(
+                                            padding: EdgeInsets.only(bottom: 10),
+                                            child: Text(
+                                              'Remove unavailable meals before placing your order.',
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                color: Color(0xFFEF4444),
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                        ElevatedButton(
+                                      onPressed: isPlacingOrder || cartCubit.hasUnavailableItems
                                           ? null
-                                          : () {
+                                          : () async {
                                               clearAppSnackBars(context);
-                                              orderCubit.placeOrder(
+                                              final validated = await cartCubit.refreshCartFromMenu();
+                                              if (!context.mounted) return;
+                                              if (!validated) {
+                                                showAppSnackBar(
+                                                  context,
+                                                  message: 'Could not verify the latest menu. Check your connection and try again.',
+                                                  kind: FeedbackKind.error,
+                                                );
+                                                return;
+                                              }
+                                              if (cartCubit.hasUnavailableItems) {
+                                                showAppSnackBar(
+                                                  context,
+                                                  message: 'Remove unavailable meals before placing your order.',
+                                                  kind: FeedbackKind.error,
+                                                );
+                                                return;
+                                              }
+                                              await orderCubit.placeOrder(
                                                 cartCubit.cartItems,
                                                 cartCubit.subTotal,
                                                 cartCubit.total,
@@ -363,6 +398,8 @@ class _CartViewState extends State<CartView> {
                                                 ),
                                               ],
                                             ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],

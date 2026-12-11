@@ -18,20 +18,22 @@ class OrderItemModelAdapter extends TypeAdapter<OrderItemModel> {
       unitPrice: fields[4] as double,
       cartKey: fields[5] as String?,
       selectedOptions: Map<String, String>.from((fields[6] as Map?)?.map((k, v) => MapEntry(k.toString(), v.toString())) ?? const {}),
+      isAvailable: fields[7] as bool? ?? true,
     );
   }
 
   @override
   void write(BinaryWriter writer, OrderItemModel obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(8)
       ..writeByte(0)..write(obj.mealId)
       ..writeByte(1)..write(obj.mealName)
       ..writeByte(2)..write(obj.mealImage)
       ..writeByte(3)..write(obj.quantity)
       ..writeByte(4)..write(obj.unitPrice)
       ..writeByte(5)..write(obj.cartKey)
-      ..writeByte(6)..write(obj.selectedOptions);
+      ..writeByte(6)..write(obj.selectedOptions)
+      ..writeByte(7)..write(obj.isAvailable);
   }
 
   @override

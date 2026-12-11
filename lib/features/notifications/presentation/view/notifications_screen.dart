@@ -13,6 +13,7 @@ import 'package:goodfood_ecosystem/features/orders/presentation/view/customer_or
 import 'package:goodfood_ecosystem/features/orders/presentation/view_models/orders_cubit.dart';
 import 'package:goodfood_ecosystem/features/admin/data/admin_repository.dart';
 import 'package:goodfood_ecosystem/features/admin/presentation/view/admin_orders_view.dart';
+import 'package:goodfood_ecosystem/features/admin/presentation/view/admin_dashboard.dart' show AdminFeedbackDetailsScreen;
 import 'package:goodfood_ecosystem/features/admin/presentation/view_model/admin_orders_cubit.dart';
 import 'package:goodfood_ecosystem/features/chef/data/repositories/chef_orders_repository.dart';
 import 'package:goodfood_ecosystem/features/chef/presentation/view/chef_order_details_screen.dart';
@@ -170,6 +171,47 @@ class _NotificationsView extends StatelessWidget {
                 onTap: () async {
                   if (!n.read) {
                     context.read<NotificationsCubit>().markAsRead(n.id);
+                  }
+
+                  // Feedback notifications for chefs open the same feedback
+                  // details screen used by the admin dashboard.
+                  if (role == NotificationRole.chef &&
+                      n.type == NotificationType.newReview) {
+                    final orderId = await _resolveOrderDocumentId(n);
+                    if (!context.mounted) return;
+                    if (orderId == null || orderId.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('The order linked to this feedback could not be found.'),
+                        ),
+                      );
+                      return;
+                    }
+
+                    final feedbackSnapshot = await FirebaseEnvironment.store
+                        .collection('ratings')
+                        .doc(orderId)
+                        .get();
+                    if (!context.mounted) return;
+                    final feedback = feedbackSnapshot.data();
+                    if (feedback == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('This feedback could not be found.'),
+                        ),
+                      );
+                      return;
+                    }
+
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => AdminFeedbackDetailsScreen(
+                          data: feedback,
+                          documentId: feedbackSnapshot.id,
+                        ),
+                      ),
+                    );
+                    return;
                   }
 
                   // Resolve both the Firestore document ID and legacy display IDs.
