@@ -157,7 +157,7 @@ class RoleView extends StatelessWidget {
                             SizedBox(height: wide ? 38 : 30),
                             if (wide)
                               Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children:  [
                                   Expanded(
                                     child: RoleContainer(
